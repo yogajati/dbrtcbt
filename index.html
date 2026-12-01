@@ -596,6 +596,9 @@ ANSWER: C`;
         let isExamActive = false;
         let isViolationOverlayOpen = false;
         let lastViolationTime = 0;
+        let initialViewportHeight = window.innerHeight;
+        let sharedAudioCtx = null;
+        let alarmLoopInterval = null;
         const MAX_VIOLATIONS = 3;
 
         // ==================== HELPER TAMPILAN LATEX (\displaystyle) ====================
@@ -1289,11 +1292,14 @@ ANSWER: C`;
             currentQuestionIndex = 0;
             remainingSeconds = examConfig.durationMinutes * 60;
             isExamActive = true;
+            initialViewportHeight = window.innerHeight;
+
+            // Buka kunci AudioContext sejak interaksi klik tombol Mulai Ujian agar alarm diizinkan browser
+            unlockAudioEngine();
 
             switchView('student');
             renderStudentQuestion();
             startExamTimer();
-            requestFullscreenSafely();
 
             await syncStudentStateToCloud();
         };
@@ -1469,6 +1475,7 @@ ANSWER: C`;
             await syncStudentStateToCloud();
 
             document.getElementById('student-watermark').classList.add('hidden');
+            stopWarningAlarmLoop();
             exitFullscreenSafely();
 
             const badgeIcon = document.getElementById('result-badge-icon');
@@ -1505,6 +1512,68 @@ ANSWER: C`;
         }
 
         // ==================== SISTEM KEAMANAN ANTI-CHEAT (MAKSIMAL 3X PERINGATAN) ====================
+        function unlockAudioEngine() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                if (!sharedAudioCtx) {
+                    sharedAudioCtx = new AudioCtx();
+                }
+                if (sharedAudioCtx.state === 'suspended') {
+                    sharedAudioCtx.resume();
+                }
+            } catch (e) {}
+        }
+
+        function triggerSingleSirenPulse() {
+            try {
+                unlockAudioEngine();
+                if (!sharedAudioCtx) return;
+
+                const now = sharedAudioCtx.currentTime;
+                const osc = sharedAudioCtx.createOscillator();
+                const gain = sharedAudioCtx.createGain();
+
+                // Sirine 2 nada tinggi-rendah yang tajam dan jelas terdengar pengawas
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(880, now);
+                osc.frequency.linearRampToValueAtTime(1240, now + 0.25);
+                osc.frequency.linearRampToValueAtTime(760, now + 0.5);
+                osc.frequency.linearRampToValueAtTime(1240, now + 0.75);
+
+                gain.gain.setValueAtTime(0.85, now);
+                gain.gain.exponentialRampToValueAtTime(0.05, now + 0.85);
+
+                osc.connect(gain);
+                gain.connect(sharedAudioCtx.destination);
+
+                osc.start(now);
+                osc.stop(now + 0.85);
+
+                if (navigator.vibrate) {
+                    navigator.vibrate([450, 150, 450]);
+                }
+            } catch (e) {}
+        }
+
+        function startWarningAlarmLoop() {
+            stopWarningAlarmLoop();
+            triggerSingleSirenPulse();
+            alarmLoopInterval = setInterval(() => {
+                triggerSingleSirenPulse();
+            }, 950);
+        }
+
+        function stopWarningAlarmLoop() {
+            if (alarmLoopInterval) {
+                clearInterval(alarmLoopInterval);
+                alarmLoopInterval = null;
+            }
+            if (navigator.vibrate) {
+                navigator.vibrate(0);
+            }
+        }
+
         function triggerCheatViolation(reason) {
             if (!isExamActive || currentRole !== 'student') return;
 
@@ -1521,17 +1590,21 @@ ANSWER: C`;
             document.getElementById('student-header-violations').textContent = `${vCount}/${MAX_VIOLATIONS}`;
             document.getElementById('student-header-violations').className = 'font-bold text-red-600';
 
-            playWarningAlarm();
-            if (navigator.vibrate) navigator.vibrate([400, 150, 400]);
-
             if (vCount >= MAX_VIOLATIONS) {
                 document.getElementById('cheat-overlay').classList.add('hidden');
                 document.getElementById('cheat-overlay').classList.remove('flex');
                 isViolationOverlayOpen = false;
+                // Bunyikan sirine 3 kali sebagai penanda ujian dikunci otomatis
+                triggerSingleSirenPulse();
+                setTimeout(triggerSingleSirenPulse, 950);
+                setTimeout(triggerSingleSirenPulse, 1900);
                 showToast(`Batas ${MAX_VIOLATIONS}x pelanggaran tercapai! Ujian otomatis dikunci.`, "danger");
                 submitFinalExam(true);
                 return;
             }
+
+            // Mulai sirine alarm berulang terus-menerus hingga siswa kembali ke layar ujian
+            startWarningAlarmLoop();
 
             const remainingChances = MAX_VIOLATIONS - vCount;
             document.getElementById('cheat-overlay-title').textContent = `PERINGATAN KE-${vCount} DARI ${MAX_VIOLATIONS}`;
@@ -1549,30 +1622,13 @@ ANSWER: C`;
         }
 
         window.acknowledgeViolation = function() {
+            stopWarningAlarmLoop();
             const overlay = document.getElementById('cheat-overlay');
             overlay.classList.add('hidden');
             overlay.classList.remove('flex');
             isViolationOverlayOpen = false;
             requestFullscreenSafely();
         };
-
-        function playWarningAlarm() {
-            try {
-                const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                const ctx = new AudioCtx();
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc.type = 'sawtooth';
-                osc.frequency.setValueAtTime(520, ctx.currentTime);
-                osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.25);
-                gain.gain.setValueAtTime(0.25, ctx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.45);
-                osc.connect(gain);
-                gain.connect(ctx.destination);
-                osc.start();
-                osc.stop(ctx.currentTime + 0.45);
-            } catch (e) {}
-        }
 
         function requestFullscreenSafely() {
             const el = document.documentElement;
@@ -1589,16 +1645,31 @@ ANSWER: C`;
             }
         }
 
-        // Event Listeners Deteksi Kecurangan
+        // Event Listeners Deteksi Kecurangan (Multi-Lapis)
         document.addEventListener('visibilitychange', () => {
             if (document.hidden && isExamActive && currentRole === 'student') {
                 triggerCheatViolation("Berpindah tab browser atau meminimalkan aplikasi ujian.");
             }
         });
 
+        window.addEventListener('pagehide', () => {
+            if (isExamActive && currentRole === 'student') {
+                triggerCheatViolation("Meninggalkan halaman ujian.");
+            }
+        });
+
         window.addEventListener('blur', () => {
             if (isExamActive && currentRole === 'student' && !isViolationOverlayOpen) {
                 triggerCheatViolation("Fokus layar keluar dari halaman ujian (Split-screen / Notifikasi / Aplikasi lain).");
+            }
+        });
+
+        window.addEventListener('resize', () => {
+            if (!isExamActive || currentRole !== 'student' || isViolationOverlayOpen) return;
+            // Deteksi jika layar dibagi dua (Split-Screen / Floating Window)
+            const heightRatio = window.innerHeight / (initialViewportHeight || window.innerHeight);
+            if (heightRatio < 0.72) {
+                triggerCheatViolation("Terdeteksi membagi layar (Split-Screen / Floating Window).");
             }
         });
 

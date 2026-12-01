@@ -39,6 +39,9 @@
             -moz-user-select: none;
             -ms-user-select: none;
             user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: env(safe-area-inset-bottom);
             overflow-x: hidden;
         }
 
@@ -47,6 +50,13 @@
             -moz-user-select: text;
             -ms-user-select: text;
             user-select: text;
+            font-size: 16px !important; /* Mencegah auto-zoom pada Safari iOS saat kolom diketik */
+        }
+
+        @media (min-width: 640px) {
+            input, textarea {
+                font-size: 14px !important;
+            }
         }
 
         .font-mono {
@@ -106,47 +116,47 @@
     <div id="student-watermark" class="watermark-overlay hidden"></div>
 
     <!-- ==================== NAVBAR UTAMA ==================== -->
-    <header class="bg-white/80 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30">
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-            <div class="flex items-center gap-3">
-                <span class="w-2.5 h-7 rounded-full bg-gradient-to-b from-emerald-600 to-amber-400"></span>
-                <div>
-                    <h1 class="font-bold text-lg sm:text-xl text-slate-900 tracking-tight leading-none">DeBritto <span class="text-emerald-700">CBT</span></h1>
-                    <p class="text-[11px] font-medium text-slate-400 mt-0.5">SMA Kolese De Britto</p>
+    <header class="bg-white/85 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                <span class="w-2 sm:w-2.5 h-6 sm:h-7 rounded-full bg-gradient-to-b from-emerald-600 to-amber-400 shrink-0"></span>
+                <div class="truncate">
+                    <h1 class="font-bold text-base sm:text-xl text-slate-900 tracking-tight leading-none truncate">DeBritto <span class="text-emerald-700">CBT</span></h1>
+                    <p class="text-[10px] sm:text-[11px] font-medium text-slate-400 mt-0.5 truncate">SMA Kolese De Britto</p>
                 </div>
             </div>
 
-            <div class="flex items-center gap-2.5">
-                <span id="connection-status" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200/70">
-                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span> Menghubungkan...
+            <div class="flex items-center gap-2 shrink-0">
+                <span id="connection-status" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200/70">
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span> <span class="hidden xs:inline sm:inline">Menghubungkan...</span><span class="sm:hidden">Sync...</span>
                 </span>
-                <button id="btn-logout" onclick="returnToHome()" class="hidden px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200/80 text-slate-700 rounded-full text-xs font-semibold transition">
-                    <i class="fas fa-arrow-left mr-1"></i> Keluar
+                <button id="btn-logout" onclick="returnToHome()" class="hidden px-3 py-1.5 min-h-[36px] bg-slate-100 hover:bg-slate-200/80 active:bg-slate-200 text-slate-700 rounded-full text-xs font-semibold transition flex items-center gap-1">
+                    <i class="fas fa-arrow-left text-[11px]"></i> <span>Keluar</span>
                 </button>
             </div>
         </div>
     </header>
 
     <!-- ==================== KONTEN UTAMA ==================== -->
-    <main id="main-container" class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10">
+    <main id="main-container" class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 lg:py-10">
 
         <!-- 1. HALAMAN PILIH PERAN (LANDING / LOGIN) -->
-        <section id="view-landing" class="max-w-3xl mx-auto">
-            <div id="firebase-warning-banner" class="hidden mb-6 bg-amber-50/90 border border-amber-200 p-4 rounded-2xl text-amber-900 text-xs sm:text-sm">
+        <section id="view-landing" class="max-w-4xl mx-auto">
+            <div id="firebase-warning-banner" class="hidden mb-5 sm:mb-6 bg-amber-50/90 border border-amber-200 p-3.5 sm:p-4 rounded-2xl text-amber-900 text-xs sm:text-sm">
                 <p class="font-semibold flex items-center gap-2"><i class="fas fa-exclamation-circle text-amber-500"></i> Peringatan Koneksi Firebase</p>
-                <p class="mt-1 text-amber-800">Pastikan <strong>GitHub Secrets</strong> sudah diisi, <strong>Pages Source = GitHub Actions</strong>, serta <strong>Authentication &rarr; Anonymous (Enabled)</strong> sudah aktif di Firebase Console.</p>
+                <p class="mt-1 text-amber-800 leading-relaxed">Pastikan <strong>GitHub Secrets</strong> sudah diisi, <strong>Pages Source = GitHub Actions</strong>, serta <strong>Authentication &rarr; Anonymous (Enabled)</strong> sudah aktif di Firebase Console.</p>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 lg:gap-8">
                 <!-- Kartu Masuk Siswa -->
-                <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/80 hover:border-emerald-300 transition-colors flex flex-col justify-between">
+                <div class="bg-white rounded-3xl p-5 sm:p-7 lg:p-8 shadow-sm border border-slate-200/80 hover:border-emerald-300 transition-colors flex flex-col justify-between">
                     <div>
-                        <div class="flex items-center gap-3 mb-6">
-                            <div class="w-10 h-10 bg-emerald-50 text-emerald-700 rounded-2xl flex items-center justify-center text-lg">
+                        <div class="flex items-center gap-3 mb-5 sm:mb-6">
+                            <div class="w-10 h-10 sm:w-11 sm:h-11 bg-emerald-50 text-emerald-700 rounded-2xl flex items-center justify-center text-lg shrink-0">
                                 <i class="fas fa-user-graduate"></i>
                             </div>
                             <div>
-                                <h3 class="text-lg font-bold text-slate-900 leading-tight">Portal Siswa</h3>
+                                <h3 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Portal Siswa</h3>
                                 <p class="text-xs text-slate-400">Isi identitas untuk memulai ujian</p>
                             </div>
                         </div>
@@ -154,40 +164,46 @@
                         <div class="space-y-4">
                             <div>
                                 <label class="block text-xs font-semibold text-slate-500 mb-1.5">Nama Lengkap</label>
-                                <input type="text" id="student-name-input" placeholder="Contoh: Budi Santoso" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 outline-none text-sm text-slate-800 bg-slate-50/50 transition">
+                                <input type="text" id="student-name-input" placeholder="Contoh: Budi Santoso" class="w-full px-4 py-3 sm:py-2.5 min-h-[46px] rounded-xl border border-slate-200 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 outline-none text-slate-800 bg-slate-50/50 transition">
                             </div>
-                            <div class="grid grid-cols-3 gap-3">
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">Presensi</label>
-                                    <input type="number" id="student-attendance-input" min="1" max="99" placeholder="01" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 outline-none text-sm font-semibold text-center text-slate-800 bg-slate-50/50 transition">
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">Kelas</label>
-                                    <input type="text" id="student-class-input" placeholder="XII IPA 1" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 outline-none text-sm text-slate-800 bg-slate-50/50 transition">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <div class="grid grid-cols-2 sm:contents gap-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-500 mb-1.5">Presensi</label>
+                                        <input type="number" id="student-attendance-input" inputmode="numeric" min="1" max="99" placeholder="01" class="w-full px-3 py-3 sm:py-2.5 min-h-[46px] rounded-xl border border-slate-200 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 outline-none font-semibold text-center text-slate-800 bg-slate-50/50 transition">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-500 mb-1.5">Kelas</label>
+                                        <input type="text" id="student-class-input" placeholder="XII IPA 1" class="w-full px-3 py-3 sm:py-2.5 min-h-[46px] rounded-xl border border-slate-200 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 outline-none text-slate-800 bg-slate-50/50 transition">
+                                    </div>
                                 </div>
                                 <div>
                                     <label class="block text-xs font-semibold text-slate-500 mb-1.5">Kode Ujian</label>
-                                    <input type="text" id="student-room-input" placeholder="UH TP 1" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 outline-none text-sm font-mono font-semibold uppercase text-emerald-700 bg-emerald-50/30 transition">
+                                    <input type="text" id="student-room-input" placeholder="UH TP 1" class="w-full px-3 py-3 sm:py-2.5 min-h-[46px] rounded-xl border border-slate-200 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 outline-none font-mono font-semibold uppercase text-emerald-700 bg-emerald-50/30 transition">
                                 </div>
+                            </div>
+                            <div class="p-3 sm:p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-200/70 text-xs text-emerald-900 leading-relaxed flex items-start gap-2.5">
+                                <i class="fas fa-lock text-emerald-700 mt-0.5 shrink-0"></i>
+                                <span>Aktifkan mode <strong>Jangan Ganggu</strong> &amp; fitur <strong>Sematkan Layar (Pin App)</strong> di HP sebelum memulai ujian agar tidak terganggu notifikasi/panggilan.</span>
                             </div>
                         </div>
                     </div>
 
-                    <button onclick="startStudentExam()" class="mt-7 w-full py-3 px-5 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded-xl shadow-xs transition flex items-center justify-center gap-2 text-sm active:scale-[0.99]">
+                    <button onclick="startStudentExam()" class="mt-6 w-full py-3.5 sm:py-3 px-5 min-h-[48px] bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white font-semibold rounded-xl shadow-xs transition flex items-center justify-center gap-2 text-sm active:scale-[0.99]">
                         <span>Mulai Ujian</span>
                         <i class="fas fa-arrow-right text-xs text-amber-300"></i>
                     </button>
                 </div>
 
                 <!-- Kartu Masuk Guru -->
-                <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/80 hover:border-amber-300 transition-colors flex flex-col justify-between">
+                <div class="bg-white rounded-3xl p-5 sm:p-7 lg:p-8 shadow-sm border border-slate-200/80 hover:border-amber-300 transition-colors flex flex-col justify-between">
                     <div>
-                        <div class="flex items-center gap-3 mb-6">
-                            <div class="w-10 h-10 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center text-lg">
+                        <div class="flex items-center gap-3 mb-5 sm:mb-6">
+                            <div class="w-10 h-10 sm:w-11 sm:h-11 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center text-lg shrink-0">
                                 <i class="fas fa-chalkboard-teacher"></i>
                             </div>
                             <div>
-                                <h3 class="text-lg font-bold text-slate-900 leading-tight">Portal Guru</h3>
+                                <h3 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Portal Guru</h3>
                                 <p class="text-xs text-slate-400">Kelola soal dan pantau ujian</p>
                             </div>
                         </div>
@@ -195,18 +211,42 @@
                         <div class="space-y-4">
                             <div>
                                 <label class="block text-xs font-semibold text-slate-500 mb-1.5">Kode Ruang Ujian</label>
-                                <input type="text" id="teacher-room-input" placeholder="Contoh: UH TP 1" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none text-sm font-mono font-semibold uppercase text-slate-800 bg-slate-50/50 transition">
+                                <input type="text" id="teacher-room-input" placeholder="Contoh: UH TP 1" class="w-full px-4 py-3 sm:py-2.5 min-h-[46px] rounded-xl border border-slate-200 focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none font-mono font-semibold uppercase text-slate-800 bg-slate-50/50 transition">
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-500 mb-1.5">Kata Sandi / PIN</label>
-                                <input type="password" id="teacher-pin-input" placeholder="••••••••" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none text-sm text-slate-800 bg-slate-50/50 transition">
+                                <input type="password" id="teacher-pin-input" placeholder="••••••••" class="w-full px-4 py-3 sm:py-2.5 min-h-[46px] rounded-xl border border-slate-200 focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none text-slate-800 bg-slate-50/50 transition">
                             </div>
                         </div>
                     </div>
 
-                    <button onclick="enterTeacherDashboard()" class="mt-7 w-full py-3 px-5 bg-amber-400 hover:bg-amber-500 text-slate-900 font-semibold rounded-xl shadow-xs transition flex items-center justify-center gap-2 text-sm active:scale-[0.99]">
+                    <button onclick="enterTeacherDashboard()" class="mt-6 sm:mt-7 w-full py-3.5 sm:py-3 px-5 min-h-[48px] bg-amber-400 hover:bg-amber-500 active:bg-amber-600 text-slate-900 font-semibold rounded-xl shadow-xs transition flex items-center justify-center gap-2 text-sm active:scale-[0.99]">
                         <i class="fas fa-sign-in-alt text-xs"></i>
                         <span>Login</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. DASHBOARD GURU (BANK SOAL AIKEN LATEX, PENGACAKAN & LIVE MONITORING) -->
+        <section id="view-teacher" class="hidden space-y-5 sm:space-y-6">
+            <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-xs border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="px-2.5 py-0.5 bg-amber-100/80 text-amber-900 rounded-md text-xs font-bold font-mono">RUANG <span id="active-teacher-room">UH TP 1</span></span>
+                        <span class="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span> Live</span>
+                    </div>
+                    <h2 class="text-base sm:text-lg font-bold text-slate-900 mt-1">Portal Guru</h2>
+                </div>
+                <div class="grid grid-cols-3 sm:flex gap-1.5 bg-slate-100/80 p-1 rounded-xl w-full sm:w-auto">
+                    <button onclick="switchTeacherTab('monitor')" id="tab-btn-monitor" class="px-2.5 sm:px-3.5 py-2 min-h-[38px] rounded-lg text-xs font-semibold bg-white text-emerald-800 shadow-xs transition text-center">
+                        Monitor (<span id="live-student-count">0</span>)
+                    </button>
+                    <button onclick="switchTeacherTab('bank')" id="tab-btn-bank" class="px-2.5 sm:px-3.5 py-2 min-h-[38px] rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition text-center">
+                        Soal (<span id="bank-question-count">0</span>)
+                    </button>
+                    <button onclick="switchTeacherTab('settings')" id="tab-btn-settings" class="px-2.5 sm:px-3.5 py-2 min-h-[38px] rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition text-center">
+                        Sandi
                     </button>
                 </div>
             </div>
@@ -385,57 +425,60 @@
         </section>
 
         <!-- 3. RUANG UJIAN SISWA (PROTECTED VIEW) -->
-        <section id="view-student" class="hidden max-w-3xl mx-auto">
-            <div class="bg-white rounded-2xl p-4 shadow-xs border border-slate-200/80 mb-4 flex flex-wrap items-center justify-between gap-3">
-                <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold flex items-center justify-center text-xs">
+        <section id="view-student" class="hidden max-w-4xl mx-auto">
+            <!-- Header Info Siswa & Timer (Sticky ringan di HP/Tablet) -->
+            <div class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-xs border border-slate-200/80 mb-3.5 sm:mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold flex items-center justify-center text-xs shrink-0">
                         <span id="display-student-attendance-badge">01</span>
                     </div>
-                    <div>
+                    <div class="min-w-0">
                         <div class="flex items-center gap-2">
-                            <h2 id="display-student-name" class="font-bold text-slate-900 text-sm">Nama Siswa</h2>
-                            <span id="display-student-package" class="px-2 py-0.5 bg-amber-100 text-amber-900 rounded text-[10px] font-bold">PAKET A</span>
+                            <h2 id="display-student-name" class="font-bold text-slate-900 text-sm sm:text-base truncate">Nama Siswa</h2>
+                            <span id="display-student-package" class="px-2 py-0.5 bg-amber-100 text-amber-900 rounded text-[10px] font-bold shrink-0">PAKET A</span>
                         </div>
-                        <p class="text-xs text-slate-400">Presensi <span id="display-student-attendance">-</span> • <span id="display-student-class">-</span> • Peringatan <span id="student-header-violations" class="font-semibold text-emerald-700">0/3</span></p>
+                        <p class="text-[11px] sm:text-xs text-slate-400 truncate">Presensi <span id="display-student-attendance">-</span> • <span id="display-student-class">-</span> • Peringatan <span id="student-header-violations" class="font-semibold text-emerald-700">0/3</span></p>
                     </div>
                 </div>
 
-                <div class="flex items-center gap-2.5">
-                    <div class="bg-slate-900 text-amber-300 px-3.5 py-1.5 rounded-xl flex items-center gap-2 font-mono font-semibold text-sm">
+                <div class="flex items-center justify-between sm:justify-end gap-2.5 pt-2.5 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+                    <div class="bg-slate-900 text-amber-300 px-3.5 py-2 sm:py-1.5 rounded-xl flex items-center gap-2 font-mono font-semibold text-sm">
                         <i class="fas fa-clock text-xs text-amber-400"></i>
                         <span id="exam-timer">45:00</span>
                     </div>
-                    <button onclick="confirmFinishExam()" class="px-4 py-1.5 bg-amber-400 hover:bg-amber-500 text-slate-900 font-semibold rounded-xl text-xs sm:text-sm transition">
-                        Selesai
+                    <button onclick="confirmFinishExam()" class="px-4 py-2 sm:py-1.5 min-h-[38px] bg-amber-400 hover:bg-amber-500 active:bg-amber-600 text-slate-900 font-semibold rounded-xl text-xs sm:text-sm transition">
+                        Selesai Ujian
                     </button>
                 </div>
             </div>
 
-            <div class="bg-white rounded-2xl p-3 shadow-xs border border-slate-200/80 mb-4">
-                <div id="question-nav-pills" class="flex flex-wrap gap-1.5"></div>
+            <!-- Navigasi Nomor Soal (Scroll horizontal rapi di HP, wrap di Tablet/Laptop) -->
+            <div class="bg-white rounded-2xl p-2.5 sm:p-3 shadow-xs border border-slate-200/80 mb-3.5 sm:mb-4">
+                <div id="question-nav-pills" class="flex sm:flex-wrap items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0"></div>
             </div>
 
-            <div id="exam-question-card" class="bg-white rounded-3xl p-6 sm:p-8 shadow-xs border border-slate-200/80 min-h-[340px] flex flex-col justify-between relative">
+            <!-- Kartu Soal Utama -->
+            <div id="exam-question-card" class="bg-white rounded-3xl p-5 sm:p-7 lg:p-8 shadow-xs border border-slate-200/80 min-h-[320px] sm:min-h-[360px] flex flex-col justify-between relative">
                 <div>
-                    <div class="flex items-center justify-between mb-5 pb-3 border-b border-slate-100">
+                    <div class="flex items-center justify-between mb-4 sm:mb-5 pb-3 border-b border-slate-100">
                         <span class="text-xs font-bold text-emerald-800 bg-emerald-50 px-3 py-1 rounded-lg">
                             Soal <span id="current-q-number">1</span>
                         </span>
                         <span class="text-[11px] text-slate-400"><i class="fas fa-shield-alt mr-1 text-emerald-600"></i> Mode Fokus Aktif</span>
                     </div>
 
-                    <div id="current-q-text" class="text-base text-slate-800 font-normal leading-relaxed mb-6 overflow-x-auto">
+                    <div id="current-q-text" class="text-[15px] sm:text-base lg:text-[17px] text-slate-800 font-normal leading-relaxed mb-5 sm:mb-6 overflow-x-auto">
                         Memuat soal...
                     </div>
 
-                    <div id="current-q-options" class="space-y-2.5"></div>
+                    <div id="current-q-options" class="space-y-2.5 sm:space-y-3"></div>
                 </div>
 
-                <div class="mt-8 pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
-                    <button id="btn-prev-q" onclick="navigateQuestion(-1)" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-xs sm:text-sm transition disabled:opacity-40">
+                <div class="mt-7 sm:mt-8 pt-4 border-t border-slate-100 grid grid-cols-2 sm:flex items-center justify-between gap-3">
+                    <button id="btn-prev-q" onclick="navigateQuestion(-1)" class="px-4 py-3 sm:py-2.5 min-h-[44px] bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-semibold rounded-xl text-xs sm:text-sm transition disabled:opacity-40 flex items-center justify-center">
                         <i class="fas fa-arrow-left mr-1.5"></i> Sebelumnya
                     </button>
-                    <button id="btn-next-q" onclick="navigateQuestion(1)" class="px-5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded-xl text-xs sm:text-sm transition">
+                    <button id="btn-next-q" onclick="navigateQuestion(1)" class="px-5 py-3 sm:py-2.5 min-h-[44px] bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white font-semibold rounded-xl text-xs sm:text-sm transition flex items-center justify-center">
                         Selanjutnya <i class="fas fa-arrow-right ml-1.5 text-amber-300"></i>
                     </button>
                 </div>
@@ -599,6 +642,7 @@ ANSWER: C`;
         let initialViewportHeight = window.innerHeight;
         let sharedAudioCtx = null;
         let alarmLoopInterval = null;
+        let screenWakeLock = null;
         const MAX_VIOLATIONS = 3;
 
         // ==================== HELPER TAMPILAN LATEX (\displaystyle) ====================
@@ -829,6 +873,7 @@ ANSWER: C`;
             isExamActive = false;
             currentRole = null;
             document.getElementById('student-watermark').classList.add('hidden');
+            releaseScreenWakeLock();
             exitFullscreenSafely();
             switchView('landing');
         };
@@ -1141,31 +1186,31 @@ ANSWER: C`;
                 const progressPct = Math.min(100, Math.round((answeredCount / totalQ) * 100));
                 const violations = s.violations || 0;
 
-                let statusBadge = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200"><span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping"></span> Mengerjakan</span>`;
+                let statusBadge = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap"><span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping"></span> Mengerjakan</span>`;
                 if (s.status === 'finished') {
-                    statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200">Selesai</span>`;
+                    statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200 whitespace-nowrap">Selesai</span>`;
                 } else if (s.status === 'locked') {
-                    statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-800">Terkunci (3x)</span>`;
+                    statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-800 whitespace-nowrap">Terkunci (3x)</span>`;
                 }
 
                 const cheatBadge = violations > 0
-                    ? `<span class="px-2 py-0.5 bg-red-100 text-red-700 font-bold rounded text-xs">${violations}/3</span>`
-                    : `<span class="px-2 py-0.5 bg-emerald-50 text-emerald-700 font-medium rounded text-xs">Aman</span>`;
+                    ? `<span class="px-2 py-0.5 bg-red-100 text-red-700 font-bold rounded text-xs whitespace-nowrap">${violations}/3</span>`
+                    : `<span class="px-2 py-0.5 bg-emerald-50 text-emerald-700 font-medium rounded text-xs whitespace-nowrap">Aman</span>`;
 
                 const lastAct = s.lastActivity || 'Aktif';
 
                 return `
                     <tr class="hover:bg-slate-50/80 transition ${violations >= 3 ? 'bg-red-50/40' : ''}">
-                        <td class="p-3.5 text-center font-mono font-bold text-slate-700 text-xs">${s.attendanceNo || '-'}</td>
-                        <td class="p-3.5">
+                        <td class="p-3.5 text-center font-mono font-bold text-slate-700 text-xs whitespace-nowrap">${s.attendanceNo || '-'}</td>
+                        <td class="p-3.5 whitespace-nowrap">
                             <div class="font-semibold text-slate-900 text-sm">${s.name}</div>
                             <div class="text-xs text-slate-400">${s.studentClass}</div>
                         </td>
-                        <td class="p-3.5">
+                        <td class="p-3.5 whitespace-nowrap">
                             <span class="px-2 py-0.5 bg-amber-50 text-amber-800 border border-amber-200/80 rounded text-xs font-semibold">${s.assignedPackage || 'Paket A'}</span>
                         </td>
-                        <td class="p-3.5">${statusBadge}</td>
-                        <td class="p-3.5">
+                        <td class="p-3.5 whitespace-nowrap">${statusBadge}</td>
+                        <td class="p-3.5 whitespace-nowrap">
                             <div class="flex items-center gap-2">
                                 <div class="w-16 bg-slate-100 rounded-full h-1.5 overflow-hidden">
                                     <div class="bg-emerald-600 h-1.5 rounded-full" style="width: ${progressPct}%"></div>
@@ -1173,8 +1218,8 @@ ANSWER: C`;
                                 <span class="text-xs font-medium text-slate-600">${answeredCount}/${totalQ}</span>
                             </div>
                         </td>
-                        <td class="p-3.5 font-mono font-bold text-sm text-emerald-800">${s.score ?? 0}</td>
-                        <td class="p-3.5">${cheatBadge}</td>
+                        <td class="p-3.5 font-mono font-bold text-sm text-emerald-800 whitespace-nowrap">${s.score ?? 0}</td>
+                        <td class="p-3.5 whitespace-nowrap">${cheatBadge}</td>
                         <td class="p-3.5 text-xs text-slate-500 max-w-[160px] truncate" title="${lastAct}">${lastAct}</td>
                     </tr>
                 `;
@@ -1296,6 +1341,8 @@ ANSWER: C`;
 
             // Buka kunci AudioContext sejak interaksi klik tombol Mulai Ujian agar alarm diizinkan browser
             unlockAudioEngine();
+            // Tahan layar HP/laptop agar tidak mati/terkunci otomatis selama ujian
+            requestScreenWakeLock();
 
             switchView('student');
             renderStudentQuestion();
@@ -1331,17 +1378,17 @@ ANSWER: C`;
                 const btn = document.createElement('button');
                 btn.type = 'button';
                 btn.onclick = () => selectAnswer(key);
-                btn.className = `w-full text-left p-3.5 rounded-2xl border transition flex items-center gap-3.5 active:scale-[0.995] ${
+                btn.className = `w-full text-left p-3.5 sm:p-4 min-h-[52px] rounded-2xl border transition flex items-center gap-3.5 active:scale-[0.995] ${
                     isSelected 
                     ? 'border-emerald-600 bg-emerald-50/60 text-slate-900' 
                     : 'border-slate-200/80 hover:border-emerald-300 bg-white text-slate-700'
                 }`;
 
                 btn.innerHTML = `
-                    <span class="w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 ${
+                    <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center font-bold text-xs sm:text-sm shrink-0 ${
                         isSelected ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-600'
                     }">${key}</span>
-                    <span class="text-sm sm:text-[15px] leading-snug">${applyDisplayStyleLatex(text)}</span>
+                    <span class="text-sm sm:text-[15px] leading-snug overflow-x-auto">${applyDisplayStyleLatex(text)}</span>
                 `;
                 optsContainer.appendChild(btn);
             }
@@ -1353,7 +1400,7 @@ ANSWER: C`;
                 const isCurrent = idx === currentQuestionIndex;
                 const pill = document.createElement('button');
                 pill.onclick = () => { currentQuestionIndex = idx; renderStudentQuestion(); };
-                pill.className = `w-8 h-8 rounded-lg font-semibold text-xs transition flex items-center justify-center ${
+                pill.className = `w-9 h-9 sm:w-8 sm:h-8 shrink-0 rounded-lg font-semibold text-xs transition flex items-center justify-center ${
                     isCurrent 
                     ? 'ring-2 ring-amber-400 bg-emerald-800 text-white' 
                     : isAnswered 
@@ -1368,11 +1415,11 @@ ANSWER: C`;
             const nextBtn = document.getElementById('btn-next-q');
             if (currentQuestionIndex === total - 1) {
                 nextBtn.innerHTML = `Selesai Ujian <i class="fas fa-check ml-1.5"></i>`;
-                nextBtn.className = 'px-5 py-2 bg-amber-400 hover:bg-amber-500 text-slate-900 font-semibold rounded-xl text-xs sm:text-sm transition';
+                nextBtn.className = 'px-5 py-3 sm:py-2.5 min-h-[44px] bg-amber-400 hover:bg-amber-500 active:bg-amber-600 text-slate-900 font-semibold rounded-xl text-xs sm:text-sm transition flex items-center justify-center';
                 nextBtn.onclick = confirmFinishExam;
             } else {
                 nextBtn.innerHTML = `Selanjutnya <i class="fas fa-arrow-right ml-1.5 text-amber-300"></i>`;
-                nextBtn.className = 'px-5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded-xl text-xs sm:text-sm transition';
+                nextBtn.className = 'px-5 py-3 sm:py-2.5 min-h-[44px] bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white font-semibold rounded-xl text-xs sm:text-sm transition flex items-center justify-center';
                 nextBtn.onclick = () => navigateQuestion(1);
             }
 
@@ -1476,6 +1523,7 @@ ANSWER: C`;
 
             document.getElementById('student-watermark').classList.add('hidden');
             stopWarningAlarmLoop();
+            releaseScreenWakeLock();
             exitFullscreenSafely();
 
             const badgeIcon = document.getElementById('result-badge-icon');
@@ -1645,10 +1693,36 @@ ANSWER: C`;
             }
         }
 
+        // ==================== SCREEN WAKE LOCK (ANTI-LAYAR MATI OTOMATIS) ====================
+        async function requestScreenWakeLock() {
+            try {
+                if ('wakeLock' in navigator) {
+                    screenWakeLock = await navigator.wakeLock.request('screen');
+                    screenWakeLock.addEventListener('release', () => {
+                        screenWakeLock = null;
+                    });
+                }
+            } catch (err) {
+                console.warn("Wake Lock tidak didukung atau ditolak perangkat:", err);
+            }
+        }
+
+        function releaseScreenWakeLock() {
+            try {
+                if (screenWakeLock) {
+                    screenWakeLock.release();
+                    screenWakeLock = null;
+                }
+            } catch (err) {}
+        }
+
         // Event Listeners Deteksi Kecurangan (Multi-Lapis)
         document.addEventListener('visibilitychange', () => {
             if (document.hidden && isExamActive && currentRole === 'student') {
                 triggerCheatViolation("Berpindah tab browser atau meminimalkan aplikasi ujian.");
+            } else if (!document.hidden && isExamActive && currentRole === 'student') {
+                // Aktifkan kembali Wake Lock saat siswa kembali ke layar ujian
+                requestScreenWakeLock();
             }
         });
 

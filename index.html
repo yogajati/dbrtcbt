@@ -172,6 +172,27 @@
         </div>
     </div>
 
+    <!-- ==================== MODAL KONFIRMASI RESET DATA PESERTA ==================== -->
+    <div id="reset-data-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 text-center shadow-2xl border border-slate-200">
+            <div class="w-14 h-14 bg-red-100 text-red-600 rounded-2xl flex items-center justify-center mx-auto mb-3 text-2xl">
+                <i class="fas fa-trash-alt"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900">Reset Data Peserta?</h3>
+            <p id="reset-modal-description" class="text-xs sm:text-sm text-slate-600 mt-2 mb-5 leading-relaxed">
+                Seluruh data pengerjaan yang tampil sesuai filter saat ini akan dihapus permanen dari daftar monitoring.
+            </p>
+            <div class="flex gap-2.5">
+                <button onclick="closeResetDataModal()" class="flex-1 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-xs sm:text-sm transition">
+                    Batal
+                </button>
+                <button onclick="executeClearRoomAttempts()" class="flex-1 py-3 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl text-xs sm:text-sm transition">
+                    Ya, Hapus Data
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- ==================== TOAST NOTIFICATION ==================== -->
     <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
 
@@ -368,21 +389,71 @@
                             <i class="fas fa-play-circle"></i>
                             <span>Buka Akses Ujian</span>
                         </button>
-                        <button onclick="exportResultsCSV()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition border border-emerald-200/60">
-                            Unduh CSV
+                        <button onclick="exportResultsCSV()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition border border-emerald-200/60 flex items-center gap-1.5">
+                            <i class="fas fa-file-csv"></i>
+                            <span>Unduh CSV</span>
                         </button>
-                        <button onclick="clearRoomAttempts()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-red-50 text-red-700 hover:bg-red-100 transition border border-red-200/60">
-                            Reset Data
+                        <button onclick="openResetDataModal()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-red-50 text-red-700 hover:bg-red-100 transition border border-red-200/60 flex items-center gap-1.5">
+                            <i class="fas fa-rotate-left"></i>
+                            <span>Reset Data</span>
                         </button>
                     </div>
                 </div>
+
+                <!-- Bar Filter Sortir Tanggal, Bulan, Tahun, & Kode Ujian -->
+                <div class="px-5 py-3.5 bg-slate-50/90 border-b border-slate-200/70 grid grid-cols-2 sm:grid-cols-5 gap-2.5 items-end">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">Kode Ujian / Mapel</label>
+                        <select id="filter-room-select" onchange="applyMonitoringFilters()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 focus:border-emerald-600 outline-none">
+                            <option value="CURRENT">Ruang Aktif</option>
+                            <option value="ALL">Semua Kode Ujian</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">Tanggal</label>
+                        <select id="filter-day-select" onchange="applyMonitoringFilters()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 focus:border-emerald-600 outline-none">
+                            <option value="">Semua Tanggal</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">Bulan</label>
+                        <select id="filter-month-select" onchange="applyMonitoringFilters()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 focus:border-emerald-600 outline-none">
+                            <option value="">Semua Bulan</option>
+                            <option value="01">Januari</option>
+                            <option value="02">Februari</option>
+                            <option value="03">Maret</option>
+                            <option value="04">April</option>
+                            <option value="05">Mei</option>
+                            <option value="06">Juni</option>
+                            <option value="07">Juli</option>
+                            <option value="08">Agustus</option>
+                            <option value="09">September</option>
+                            <option value="10">Oktober</option>
+                            <option value="11">November</option>
+                            <option value="12">Desember</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">Tahun</label>
+                        <select id="filter-year-select" onchange="applyMonitoringFilters()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 focus:border-emerald-600 outline-none">
+                            <option value="">Semua Tahun</option>
+                        </select>
+                    </div>
+                    <div class="col-span-2 sm:col-span-1">
+                        <button type="button" onclick="resetMonitoringFilters()" class="w-full py-1.5 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 font-semibold text-xs transition">
+                            Reset Filter
+                        </button>
+                    </div>
+                </div>
+
                 <div class="overflow-x-auto">
                     <table class="w-full text-left border-collapse">
                         <thead>
                             <tr class="bg-slate-50/80 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200/80">
                                 <th class="py-3 px-4 font-semibold">Presensi &amp; Nama</th>
                                 <th class="py-3 px-4 font-semibold">Kelas</th>
-                                <th class="py-3 px-4 font-semibold">Paket</th>
+                                <th class="py-3 px-4 font-semibold">Kode &amp; Paket</th>
+                                <th class="py-3 px-4 font-semibold">Tanggal</th>
                                 <th class="py-3 px-4 font-semibold">Status</th>
                                 <th class="py-3 px-4 font-semibold">Progres</th>
                                 <th class="py-3 px-4 font-semibold">Peringatan</th>
@@ -392,7 +463,7 @@
                         </thead>
                         <tbody id="monitoring-table-body" class="divide-y divide-slate-100 text-sm">
                             <tr>
-                                <td colspan="8" class="py-10 text-center text-slate-400 text-xs">
+                                <td colspan="9" class="py-10 text-center text-slate-400 text-xs">
                                     Belum ada peserta yang masuk ke ruang <strong class="text-slate-600">UH TP 1</strong>.
                                 </td>
                             </tr>
@@ -618,7 +689,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, getDoc, collection, onSnapshot, deleteDoc, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, doc, setDoc, getDoc, collection, onSnapshot, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // =========================================================================
         // KONFIGURASI FIREBASE (DISUNTIKKAN OTOMATIS OLEH GITHUB ACTIONS SECRETS)
@@ -1297,7 +1368,106 @@ ANSWER: C`;
         };
 
         // ==================== REAL-TIME MONITORING FIRESTORE ====================
+        let allCloudStudentsList = [];
+        let latestStudentsList = [];
+
+        function populateMonitoringFilterDropdowns() {
+            const daySelect = document.getElementById('filter-day-select');
+            if (daySelect && daySelect.options.length <= 1) {
+                for (let d = 1; d <= 31; d++) {
+                    const val = String(d).padStart(2, '0');
+                    const opt = document.createElement('option');
+                    opt.value = val;
+                    opt.textContent = val;
+                    daySelect.appendChild(opt);
+                }
+            }
+
+            const yearSelect = document.getElementById('filter-year-select');
+            if (yearSelect && yearSelect.options.length <= 1) {
+                const currentYear = new Date().getFullYear();
+                for (let y = currentYear - 1; y <= currentYear + 2; y++) {
+                    const opt = document.createElement('option');
+                    opt.value = String(y);
+                    opt.textContent = String(y);
+                    yearSelect.appendChild(opt);
+                }
+            }
+        }
+
+        function updateRoomFilterOptions(allStudents) {
+            const roomSelect = document.getElementById('filter-room-select');
+            if (!roomSelect) return;
+            const prevValue = roomSelect.value || 'CURRENT';
+
+            const uniqueRooms = new Set([activeRoomCode]);
+            allStudents.forEach(s => {
+                if (s.roomCode) uniqueRooms.add(s.roomCode);
+            });
+
+            let html = `<option value="CURRENT">Ruang Aktif (${activeRoomCode})</option>`;
+            html += `<option value="ALL">Semua Kode Ujian</option>`;
+            Array.from(uniqueRooms).sort().forEach(rc => {
+                html += `<option value="${rc}">${rc}</option>`;
+            });
+
+            roomSelect.innerHTML = html;
+            if (Array.from(roomSelect.options).some(o => o.value === prevValue)) {
+                roomSelect.value = prevValue;
+            } else {
+                roomSelect.value = 'CURRENT';
+            }
+        }
+
+        function getAttemptDateParts(student) {
+            const ts = student.startTime || student.updatedAt || Date.now();
+            const d = new Date(ts);
+            const day = String(d.getDate()).padStart(2, '0');
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const year = String(d.getFullYear());
+            return { day, month, year, formatted: `${day}/${month}/${year}` };
+        }
+
+        window.applyMonitoringFilters = function() {
+            const roomFilter = document.getElementById('filter-room-select')?.value || 'CURRENT';
+            const dayFilter = document.getElementById('filter-day-select')?.value || '';
+            const monthFilter = document.getElementById('filter-month-select')?.value || '';
+            const yearFilter = document.getElementById('filter-year-select')?.value || '';
+
+            const filtered = allCloudStudentsList.filter(s => {
+                if (s.isDeleted) return false;
+
+                if (roomFilter === 'CURRENT') {
+                    if (s.roomCode !== activeRoomCode) return false;
+                } else if (roomFilter !== 'ALL') {
+                    if (s.roomCode !== roomFilter) return false;
+                }
+
+                const { day, month, year } = getAttemptDateParts(s);
+                if (dayFilter && day !== dayFilter) return false;
+                if (monthFilter && month !== monthFilter) return false;
+                if (yearFilter && year !== yearFilter) return false;
+
+                return true;
+            });
+
+            renderMonitoringTable(filtered);
+        };
+
+        window.resetMonitoringFilters = function() {
+            const roomSelect = document.getElementById('filter-room-select');
+            if (roomSelect) roomSelect.value = 'CURRENT';
+            const daySelect = document.getElementById('filter-day-select');
+            if (daySelect) daySelect.value = '';
+            const monthSelect = document.getElementById('filter-month-select');
+            if (monthSelect) monthSelect.value = '';
+            const yearSelect = document.getElementById('filter-year-select');
+            if (yearSelect) yearSelect.value = '';
+            applyMonitoringFilters();
+        };
+
         function startTeacherCloudListeners() {
+            populateMonitoringFilterDropdowns();
             if (!isCloudReady || !currentUser) return;
             if (unsubscribeStudents) unsubscribeStudents();
             if (unsubscribeRoom) unsubscribeRoom();
@@ -1307,11 +1477,13 @@ ANSWER: C`;
                 const students = [];
                 snapshot.forEach(docSnap => {
                     const data = docSnap.data();
-                    if (data.roomCode === activeRoomCode) {
+                    if (!data.isDeleted) {
                         students.push({ id: docSnap.id, ...data });
                     }
                 });
-                renderMonitoringTable(students);
+                allCloudStudentsList = students;
+                updateRoomFilterOptions(students);
+                applyMonitoringFilters();
             }, (err) => console.error("Monitoring error:", err));
 
             const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'exam_rooms', activeRoomCode);
@@ -1423,8 +1595,6 @@ ANSWER: C`;
             }
         };
 
-        let latestStudentsList = [];
-
         function renderMonitoringTable(students) {
             latestStudentsList = students;
             const tbody = document.getElementById('monitoring-table-body');
@@ -1442,7 +1612,7 @@ ANSWER: C`;
             document.getElementById('stat-avg-score').textContent = avg;
 
             if (students.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-slate-400 text-xs">Belum ada peserta di ruang <strong class="text-slate-600">${activeRoomCode}</strong>.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="9" class="py-10 text-center text-slate-400 text-xs">Tidak ada data peserta yang sesuai dengan filter terpilih.</td></tr>`;
                 return;
             }
 
@@ -1452,6 +1622,7 @@ ANSWER: C`;
                 const answeredCount = s.answers ? Object.keys(s.answers).length : 0;
                 const totalQ = s.totalQuestions || 1;
                 const pct = Math.min(100, Math.round((answeredCount / totalQ) * 100));
+                const dateInfo = getAttemptDateParts(s);
 
                 let statusBadge = `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-700">Mengerjakan</span>`;
                 if (s.status === 'finished') {
@@ -1474,7 +1645,13 @@ ANSWER: C`;
                             </div>
                         </td>
                         <td class="py-3 px-4 text-xs text-slate-500">${s.className}</td>
-                        <td class="py-3 px-4"><span class="px-2 py-0.5 text-[11px] font-medium bg-amber-50 text-amber-800 rounded border border-amber-200/60">${s.packageName || '-'}</span></td>
+                        <td class="py-3 px-4">
+                            <div class="flex flex-col gap-0.5">
+                                <span class="text-[10px] font-mono font-bold text-emerald-700">${s.roomCode || '-'}</span>
+                                <span class="px-1.5 py-0.5 text-[10px] font-medium bg-amber-50 text-amber-800 rounded border border-amber-200/60 w-fit">${s.packageName || '-'}</span>
+                            </div>
+                        </td>
+                        <td class="py-3 px-4 text-[11px] text-slate-500 font-mono">${dateInfo.formatted}</td>
                         <td class="py-3 px-4">${statusBadge}</td>
                         <td class="py-3 px-4">
                             <div class="flex items-center gap-2">
@@ -1494,7 +1671,7 @@ ANSWER: C`;
 
         window.exportResultsCSV = function() {
             if (latestStudentsList.length === 0) {
-                showToast("Belum ada data untuk diunduh.", "warning");
+                showToast("Tidak ada data sesuai filter untuk diunduh.", "warning");
                 return;
             }
             const maxQCount = latestStudentsList.reduce((max, s) => Math.max(max, s.totalQuestions || 0), 0);
@@ -1504,6 +1681,8 @@ ANSWER: C`;
             }
 
             const headers = [
+                'Tanggal',
+                'Kode Ujian',
                 'Presensi',
                 'Nama Lengkap',
                 'Kelas',
@@ -1525,8 +1704,11 @@ ANSWER: C`;
                     totalSec += sec;
                     perQuestionCols.push(sec);
                 }
+                const dateInfo = getAttemptDateParts(s);
 
                 return [
+                    `"${dateInfo.formatted}"`,
+                    `"${s.roomCode || '-'}"`,
                     `"${s.attendanceNo || '-'}"`,
                     `"${s.name}"`,
                     `"${s.className}"`,
@@ -1540,60 +1722,102 @@ ANSWER: C`;
                 ];
             });
 
+            const roomFilter = document.getElementById('filter-room-select')?.value || 'CURRENT';
+            const fileLabel = roomFilter === 'CURRENT' ? activeRoomCode : (roomFilter === 'ALL' ? 'Semua_Kode' : roomFilter);
+            const dayFilter = document.getElementById('filter-day-select')?.value || '';
+            const monthFilter = document.getElementById('filter-month-select')?.value || '';
+            const yearFilter = document.getElementById('filter-year-select')?.value || '';
+            const dateSuffix = [yearFilter, monthFilter, dayFilter].filter(Boolean).join('-');
+
             const csvContent = "data:text/csv;charset=utf-8,"
                 + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
 
             const encodedUri = encodeURI(csvContent);
             const link = document.createElement("a");
             link.setAttribute("href", encodedUri);
-            link.setAttribute("download", `Hasil_CBT_${activeRoomCode.replace(/\s+/g, '_')}.csv`);
+            link.setAttribute("download", `Hasil_CBT_${fileLabel.replace(/\s+/g, '_')}${dateSuffix ? '_' + dateSuffix : ''}.csv`);
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
+            showToast(`Berhasil mengunduh ${latestStudentsList.length} data peserta.`, "success");
         };
 
-        window.clearRoomAttempts = async function() {
-            if (!isCloudReady || !currentUser) return;
-            const attemptsCol = collection(db, 'artifacts', appId, 'public', 'data', 'exam_attempts');
-            const snap = await getDocs(attemptsCol);
-            const deletePromises = [];
-            snap.forEach(d => {
-                if (d.data().roomCode === activeRoomCode) {
-                    deletePromises.push(deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'exam_attempts', d.id)));
+        window.openResetDataModal = function() {
+            if (latestStudentsList.length === 0) {
+                showToast("Tidak ada data peserta yang tampil untuk direset.", "warning");
+                return;
+            }
+            const desc = document.getElementById('reset-modal-description');
+            if (desc) {
+                desc.innerHTML = `Sebanyak <strong class="text-red-600">${latestStudentsList.length} data peserta</strong> yang tampil sesuai filter saat ini akan dihapus permanen dari daftar monitoring.`;
+            }
+            const modal = document.getElementById('reset-data-modal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+        };
+
+        window.closeResetDataModal = function() {
+            const modal = document.getElementById('reset-data-modal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        };
+
+        window.executeClearRoomAttempts = async function() {
+            closeResetDataModal();
+            const targets = [...latestStudentsList];
+            if (targets.length === 0) return;
+
+            if (isCloudReady && currentUser) {
+                try {
+                    const ops = targets.map(async (item) => {
+                        const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'exam_attempts', item.id);
+                        try {
+                            await deleteDoc(docRef);
+                        } catch (delErr) {
+                            await setDoc(docRef, { isDeleted: true, deletedAt: Date.now() }, { merge: true });
+                        }
+                    });
+                    await Promise.all(ops);
+                    showToast(`${targets.length} data peserta berhasil dihapus/direset.`, "success");
+                } catch (err) {
+                    console.error("Gagal mereset data:", err);
+                    showToast("Gagal mereset data di Cloud. Periksa koneksi internet.", "danger");
                 }
-            });
-            await Promise.all(deletePromises);
-            showToast("Data peserta ruang ini telah direset.", "info");
+            } else {
+                const targetIds = new Set(targets.map(t => t.id));
+                allCloudStudentsList = allCloudStudentsList.filter(s => !targetIds.has(s.id));
+                applyMonitoringFilters();
+                showToast("Data peserta lokal berhasil direset.", "info");
+            }
         };
 
         // ==================== LOGIKA UJIAN SISWA (MODE AMAN) ====================
         function requestFullscreenSafely() {
             try {
                 const elem = document.documentElement;
-                if (!document.fullscreenElement && !document.webkitFullscreenElement) {
-                    if (elem.requestFullscreen) {
-                        elem.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
-                    } else if (elem.webkitRequestFullscreen) {
-                        elem.webkitRequestFullscreen();
-                    } else if (elem.msRequestFullscreen) {
-                        elem.msRequestFullscreen();
+                const reqFn = elem.requestFullscreen || elem.webkitRequestFullscreen || elem.msRequestFullscreen;
+                if (reqFn) {
+                    const promise = reqFn.call(elem, { navigationUI: 'hide' });
+                    if (promise && typeof promise.catch === 'function') {
+                        promise.catch(() => {});
                     }
                 }
-            } catch (e) {}
+            } catch (err) {}
         }
 
-        function unlockAudioContext() {
-            try {
-                if (!sharedAudioCtx) {
-                    sharedAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                }
-                if (sharedAudioCtx.state === 'suspended') {
-                    sharedAudioCtx.resume();
-                }
-            } catch (e) {}
+        function recordActiveQuestionElapsed() {
+            if (!isExamActive || questionEnteredAt === null) return;
+            const now = Date.now();
+            const elapsedSec = Math.max(0, (now - questionEnteredAt) / 1000);
+            const prevSec = studentData.questionDurations[currentQuestionIndex] || 0;
+            studentData.questionDurations[currentQuestionIndex] = Math.round((prevSec + elapsedSec) * 10) / 10;
+            questionEnteredAt = now;
         }
 
-        // Langkah 1: Validasi form & buka dialog peringatan aturan ujian
         window.openPreExamWarning = function() {
             const name = document.getElementById('student-name-input').value.trim();
             const attNo = document.getElementById('student-attendance-input').value.trim();
@@ -1616,11 +1840,23 @@ ANSWER: C`;
             modal.classList.remove('flex');
         };
 
-        // Langkah 2: Siswa menyetujui peringatan -> masuk fullscreen & mulai ujian
         window.confirmAndLaunchExam = async function() {
             closePreExamModal();
+
+            // Aktifkan layar penuh secara sinkron tepat pada klik pengguna
             requestFullscreenSafely();
-            unlockAudioContext();
+
+            // Buka izin AudioContext saat klik pertama siswa
+            try {
+                if (!sharedAudioCtx) {
+                    sharedAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (sharedAudioCtx.state === 'suspended') {
+                    sharedAudioCtx.resume();
+                }
+            } catch (e) {}
+
+            // Tahan layar HP/tablet agar tidak meredup/mati otomatis
             requestScreenWakeLock();
 
             const name = document.getElementById('student-name-input').value.trim();
@@ -1629,8 +1865,12 @@ ANSWER: C`;
             const room = document.getElementById('student-room-input').value.trim().toUpperCase();
 
             activeRoomCode = room;
-            currentRole = 'student';
-            let activePoolPackages = [];
+
+            let fetchedPackages = parseMultiPackageAiken(DEFAULT_AIKEN_LATEX);
+            let activePkgNamesForRoom = Object.keys(fetchedPackages);
+            let fetchedDuration = 45;
+            let doShuffleQ = true;
+            let doShuffleOpt = true;
 
             if (isCloudReady && currentUser) {
                 try {
@@ -1639,70 +1879,81 @@ ANSWER: C`;
                     if (snap.exists()) {
                         const data = snap.data();
                         if (data.isClosed) {
-                            showToast(`Akses ujian ruang "${activeRoomCode}" telah ditutup oleh guru.`, "danger");
-                            if (document.fullscreenElement) {
-                                document.exitFullscreen().catch(() => {});
-                            }
+                            releaseScreenWakeLock();
+                            showToast(`Akses ujian untuk ruang ${activeRoomCode} telah ditutup oleh guru.`, "danger");
                             return;
                         }
-                        if (data.packagesJson) questionPackages = JSON.parse(data.packagesJson);
-                        if (Array.isArray(data.linkedPackages) && data.linkedPackages.length > 0) {
-                            activePoolPackages = data.linkedPackages.filter(p => questionPackages[p]);
+                        if (data.packagesJson) {
+                            fetchedPackages = JSON.parse(data.packagesJson);
                         }
-                        examConfig.durationMinutes = data.durationMinutes || 45;
-                        examConfig.shuffleQuestions = data.shuffleQuestions !== false;
-                        examConfig.shuffleOptions = data.shuffleOptions !== false;
+                        if (Array.isArray(data.linkedPackages) && data.linkedPackages.length > 0) {
+                            activePkgNamesForRoom = data.linkedPackages.filter(p => fetchedPackages[p] && fetchedPackages[p].length > 0);
+                        } else {
+                            activePkgNamesForRoom = Object.keys(fetchedPackages);
+                        }
+                        fetchedDuration = data.durationMinutes || 45;
+                        doShuffleQ = data.shuffleQuestions !== false;
+                        doShuffleOpt = data.shuffleOptions !== false;
                     }
-                } catch (err) {
-                    console.warn("Menggunakan soal bawaan:", err);
+                } catch (e) {
+                    console.warn("Memuat soal lokal:", e);
                 }
             }
 
-            if (Object.keys(questionPackages).length === 0) {
-                questionPackages = parseMultiPackageAiken(DEFAULT_AIKEN_LATEX);
-            }
-            if (activePoolPackages.length === 0) {
-                activePoolPackages = Object.keys(questionPackages);
+            if (activePkgNamesForRoom.length === 0) {
+                activePkgNamesForRoom = Object.keys(fetchedPackages);
             }
 
-            const attNum = parseInt(attNo) || 1;
-            const assignedPkgName = activePoolPackages[(attNum - 1) % activePoolPackages.length];
-            const rawPkgQuestions = questionPackages[assignedPkgName] || [];
+            // Distribusi paket berdasarkan nomor presensi dari daftar paket yang ditautkan ke kode ujian ini
+            const attNum = parseInt(attNo, 10) || 1;
+            const assignedPkgName = activePkgNamesForRoom[(attNum - 1) % activePkgNamesForRoom.length];
+            const rawQuestions = fetchedPackages[assignedPkgName] || [];
 
-            if (rawPkgQuestions.length === 0) {
-                showToast("Belum ada soal tersedia pada paket yang ditautkan.", "danger");
+            if (rawQuestions.length === 0) {
+                releaseScreenWakeLock();
+                showToast("Soal pada paket ujian belum tersedia.", "danger");
                 return;
             }
 
-            let preparedQuestions = rawPkgQuestions.map((q, i) => ({ ...q, originalIndex: i }));
-            if (examConfig.shuffleQuestions) {
+            // Acak Soal & Pilihan Jawaban
+            let preparedQuestions = rawQuestions.map(q => ({
+                question: q.question,
+                options: { ...q.options },
+                answer: q.answer,
+                imageUrl: q.imageUrl || ''
+            }));
+
+            if (doShuffleQ) {
                 preparedQuestions = shuffleArray(preparedQuestions);
             }
 
-            activeStudentQuestions = preparedQuestions.map(q => {
-                const optionEntries = Object.entries(q.options);
-                const orderedEntries = examConfig.shuffleOptions ? shuffleArray(optionEntries) : optionEntries;
+            if (doShuffleOpt) {
                 const letters = ['A', 'B', 'C', 'D', 'E'];
-                const newOptions = {};
-                let newCorrectAnswer = q.answer;
+                preparedQuestions = preparedQuestions.map(q => {
+                    const entries = Object.entries(q.options);
+                    const shuffledEntries = shuffleArray(entries);
+                    const newOptions = {};
+                    let newCorrectAnswer = q.answer;
 
-                orderedEntries.forEach(([oldLetter, text], idx) => {
-                    const newLetter = letters[idx];
-                    newOptions[newLetter] = text;
-                    if (oldLetter === q.answer) {
-                        newCorrectAnswer = newLetter;
-                    }
+                    shuffledEntries.forEach(([oldKey, val], idx) => {
+                        const newKey = letters[idx];
+                        newOptions[newKey] = val;
+                        if (oldKey === q.answer) {
+                            newCorrectAnswer = newKey;
+                        }
+                    });
+
+                    return {
+                        question: q.question,
+                        options: newOptions,
+                        answer: newCorrectAnswer,
+                        imageUrl: q.imageUrl
+                    };
                 });
+            }
 
-                return {
-                    question: q.question,
-                    options: newOptions,
-                    answer: newCorrectAnswer,
-                    imageUrl: q.imageUrl || ''
-                };
-            });
-
-            const safeId = `${activeRoomCode}_${sClass}_${attNo}_${name}`.replace(/[^a-zA-Z0-9]/g, '_').toLowerCase();
+            activeStudentQuestions = preparedQuestions;
+            const safeId = `${activeRoomCode}_${sClass}_${attNo}_${name}_${Date.now()}`.replace(/[^a-zA-Z0-9]/g, '_').toLowerCase();
             studentSessionId = safeId;
 
             studentData = {
@@ -1718,72 +1969,77 @@ ANSWER: C`;
                 score: 0,
                 totalQuestions: activeStudentQuestions.length,
                 lastActivity: `Mengerjakan (${assignedPkgName})`,
-                startTime: Date.now()
+                startTime: Date.now(),
+                isDeleted: false
             };
 
-            document.getElementById('display-student-name').textContent = name;
-            document.getElementById('display-student-attendance').textContent = attNo;
-            document.getElementById('display-student-attendance-badge').textContent = attNo;
-            document.getElementById('display-student-class').textContent = sClass;
-            document.getElementById('display-student-package').textContent = assignedPkgName;
-            document.getElementById('student-header-violations').textContent = `0/${MAX_VIOLATIONS}`;
-
-            applyStudentWatermark(name, attNo, sClass, assignedPkgName);
-
+            currentRole = 'student';
             isExamActive = true;
             tenMinuteWarningShown = false;
-            remainingSeconds = examConfig.durationMinutes * 60;
+            remainingSeconds = fetchedDuration * 60;
             currentQuestionIndex = 0;
             questionEnteredAt = Date.now();
             initialViewportHeight = window.innerHeight;
 
+            document.getElementById('display-student-attendance-badge').textContent = attNo;
+            document.getElementById('display-student-name').textContent = name;
+            document.getElementById('display-student-attendance').textContent = attNo;
+            document.getElementById('display-student-class').textContent = sClass;
+            document.getElementById('display-student-package').textContent = assignedPkgName;
+
+            generateDynamicWatermark(`${attNo} - ${name} • ${sClass} • ${assignedPkgName}`);
             switchView('student');
             renderStudentQuestion();
             startExamTimer();
-
+            startStudentRoomLockListener();
             await syncStudentStateToCloud();
-            listenToRoomClosureForStudent();
+
+            showToast(`Ujian dimulai (${assignedPkgName}).`, "info");
         };
 
-        function listenToRoomClosureForStudent() {
-            if (!isCloudReady || !currentUser) return;
+        function startStudentRoomLockListener() {
+            if (!isCloudReady || !currentUser || !activeRoomCode) return;
             if (unsubscribeStudentRoomLock) unsubscribeStudentRoomLock();
+
             const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'exam_rooms', activeRoomCode);
-            unsubscribeStudentRoomLock = onSnapshot(roomRef, (snap) => {
-                if (snap.exists() && snap.data().isClosed && isExamActive) {
-                    showToast("Waktu sesi berakhir! Guru telah menutup ujian dan mengumpulkan jawaban Anda.", "warning");
-                    submitFinalExam(false, 'Dikumpulkan otomatis oleh guru (Waktu sesi berakhir)');
+            unsubscribeStudentRoomLock = onSnapshot(roomRef, (docSnap) => {
+                if (!docSnap.exists() || !isExamActive) return;
+                const data = docSnap.data();
+                if (data.isClosed) {
+                    showToast("Sesi ujian telah dihentikan oleh guru. Jawaban Anda otomatis dikumpulkan.", "warning");
+                    submitFinalExam(false, "Dikumpulkan otomatis oleh guru (Waktu sesi berakhir)");
                 }
-            }, (err) => console.warn("Room closure listener error:", err));
+            }, (err) => console.warn("Room lock listener error:", err));
         }
 
-        function applyStudentWatermark(name, attNo, sClass, pkgName) {
-            const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='320' height='180'>
-                <text x='20' y='90' fill='#0f172a' font-family='Inter, sans-serif' font-size='13' font-weight='700' transform='rotate(-22 140 90)'>
-                    ${attNo} • ${name} • ${sClass} (${pkgName})
-                </text>
-            </svg>`;
-            document.getElementById('watermark-overlay').style.backgroundImage = `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`;
-        }
-
-        // Mencatat akumulasi waktu pengerjaan pada nomor soal aktif
-        function recordActiveQuestionElapsed() {
-            if (!isExamActive || questionEnteredAt === null) return;
-            const now = Date.now();
-            const elapsedSec = (now - questionEnteredAt) / 1000;
-            if (elapsedSec > 0) {
-                const prev = studentData.questionDurations[currentQuestionIndex] || 0;
-                studentData.questionDurations[currentQuestionIndex] = Number((prev + elapsedSec).toFixed(2));
-            }
-            questionEnteredAt = now;
+        function generateDynamicWatermark(text) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 360;
+            canvas.height = 200;
+            const ctx = canvas.getContext('2d');
+            ctx.rotate(-22 * Math.PI / 180);
+            ctx.font = '600 13px Inter, sans-serif';
+            ctx.fillStyle = '#064e3b';
+            ctx.fillText(text, 10, 120);
+            document.getElementById('watermark-overlay').style.backgroundImage = `url(${canvas.toDataURL()})`;
         }
 
         function renderStudentQuestion() {
+            questionEnteredAt = Date.now();
             const q = activeStudentQuestions[currentQuestionIndex];
             const total = activeStudentQuestions.length;
 
             document.getElementById('current-q-number').textContent = `${currentQuestionIndex + 1} / ${total}`;
-            document.getElementById('current-q-text').innerHTML = applyDisplayStyleLatex(q.question);
+            const savedAns = studentData.answers[currentQuestionIndex];
+            const statusEl = document.getElementById('current-q-status');
+
+            if (savedAns) {
+                statusEl.textContent = `Terjawab (${savedAns})`;
+                statusEl.className = "text-[11px] sm:text-xs font-semibold text-emerald-700";
+            } else {
+                statusEl.textContent = "Belum dijawab";
+                statusEl.className = "text-[11px] sm:text-xs font-medium text-slate-400";
+            }
 
             // Tampilkan gambar soal jika tersedia
             const imgWrapper = document.getElementById('current-q-image-wrapper');
@@ -1796,76 +2052,69 @@ ANSWER: C`;
                 imgWrapper.classList.add('hidden');
             }
 
-            const selectedAns = studentData.answers[currentQuestionIndex];
-            const statusEl = document.getElementById('current-q-status');
-            if (selectedAns) {
-                statusEl.textContent = `Terjawab (${selectedAns})`;
-                statusEl.className = "text-[11px] sm:text-xs font-semibold text-emerald-700";
-            } else {
-                statusEl.textContent = "Belum dijawab";
-                statusEl.className = "text-[11px] sm:text-xs text-slate-400 font-medium";
-            }
+            document.getElementById('current-q-text').innerHTML = applyDisplayStyleLatex(q.question);
 
             const optionsContainer = document.getElementById('current-q-options');
-            optionsContainer.innerHTML = Object.entries(q.options).map(([letter, text]) => {
-                const isSelected = selectedAns === letter;
+            optionsContainer.innerHTML = Object.entries(q.options).map(([key, val]) => {
+                const isSelected = savedAns === key;
                 return `
-                    <button onclick="selectAnswer('${letter}')" class="w-full text-left p-3.5 sm:p-4 min-h-[52px] rounded-xl border transition flex items-start gap-3 sm:gap-3.5 active:scale-[0.995] ${
+                    <button onclick="selectOption('${key}')" class="w-full text-left p-3.5 sm:p-4 min-h-[52px] rounded-xl border transition flex items-start gap-3 sm:gap-3.5 active:scale-[0.995] ${
                         isSelected
                             ? 'border-emerald-600 bg-emerald-50/70'
-                            : 'border-slate-200 hover:border-emerald-300 bg-white active:bg-slate-50'
+                            : 'border-slate-200 hover:border-emerald-300 bg-white'
                     }">
-                        <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 mt-0.5 ${
-                            isSelected
-                                ? 'bg-emerald-700 text-white'
-                                : 'bg-slate-100 text-slate-600'
-                        }">${letter}</span>
-                        <span class="text-sm sm:text-[15px] text-slate-800 leading-relaxed pt-0.5">${applyDisplayStyleLatex(text)}</span>
+                        <span class="w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 mt-0.5 ${
+                            isSelected ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-600'
+                        }">${key}</span>
+                        <span class="text-sm sm:text-[15px] text-slate-800 leading-relaxed pt-0.5">${applyDisplayStyleLatex(val)}</span>
                     </button>
                 `;
             }).join('');
 
             const pillsContainer = document.getElementById('question-nav-pills');
             pillsContainer.innerHTML = activeStudentQuestions.map((_, idx) => {
-                const isCurrent = idx === currentQuestionIndex;
-                const isAnswered = Boolean(studentData.answers[idx]);
-                let cls = "bg-slate-100 text-slate-600 border-transparent";
-                if (isCurrent) {
-                    cls = "bg-amber-400 text-slate-900 font-bold ring-2 ring-amber-400/40";
-                } else if (isAnswered) {
-                    cls = "bg-emerald-700 text-white font-semibold";
-                }
-                return `<button onclick="jumpToQuestion(${idx})" class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg text-xs transition shrink-0 flex items-center justify-center ${cls}">${idx + 1}</button>`;
+                const answered = Boolean(studentData.answers[idx]);
+                const active = idx === currentQuestionIndex;
+                let pillClass = "bg-slate-100 text-slate-600 hover:bg-slate-200";
+                if (answered) pillClass = "bg-emerald-700 text-white";
+                if (active) pillClass += " ring-2 ring-amber-400 ring-offset-1";
+
+                return `<button onclick="jumpToQuestion(${idx})" class="w-9 h-9 rounded-lg font-bold text-xs shrink-0 transition active:scale-95 ${pillClass}">${idx + 1}</button>`;
             }).join('');
 
             document.getElementById('btn-prev-q').disabled = currentQuestionIndex === 0;
+            const nextBtn = document.getElementById('btn-next-q');
+            const finishBtn = document.getElementById('btn-finish-exam');
+
             if (currentQuestionIndex === total - 1) {
-                document.getElementById('btn-next-q').classList.add('hidden');
-                document.getElementById('btn-finish-exam').classList.remove('hidden');
+                nextBtn.classList.add('hidden');
+                finishBtn.classList.remove('hidden');
             } else {
-                document.getElementById('btn-next-q').classList.remove('hidden');
-                document.getElementById('btn-finish-exam').classList.add('hidden');
+                nextBtn.classList.remove('hidden');
+                finishBtn.classList.add('hidden');
             }
 
             if (window.MathJax) {
-                MathJax.typesetPromise([document.getElementById('view-student')]);
+                MathJax.typesetPromise([
+                    document.getElementById('current-q-text'),
+                    document.getElementById('current-q-options')
+                ]);
             }
         }
 
-        window.selectAnswer = async function(letter) {
-            if (!isExamActive) return;
+        window.selectOption = async function(optionKey) {
             recordActiveQuestionElapsed();
-            studentData.answers[currentQuestionIndex] = letter;
-            studentData.lastActivity = `Menjawab soal ${currentQuestionIndex + 1}`;
+            studentData.answers[currentQuestionIndex] = optionKey;
+            studentData.lastActivity = `Menjawab soal no. ${currentQuestionIndex + 1}`;
             renderStudentQuestion();
             await syncStudentStateToCloud();
         };
 
-        window.navigateQuestion = function(step) {
-            const nextIdx = currentQuestionIndex + step;
-            if (nextIdx >= 0 && nextIdx < activeStudentQuestions.length) {
+        window.navigateQuestion = function(delta) {
+            const newIdx = currentQuestionIndex + delta;
+            if (newIdx >= 0 && newIdx < activeStudentQuestions.length) {
                 recordActiveQuestionElapsed();
-                currentQuestionIndex = nextIdx;
+                currentQuestionIndex = newIdx;
                 renderStudentQuestion();
             }
         };
@@ -2151,23 +2400,25 @@ ANSWER: C`;
             if (!isExamActive) return;
             if (
                 e.key === 'PrintScreen' ||
+                e.key === 'F12' ||
                 (e.ctrlKey && ['c', 'v', 'x', 'u', 's', 'p', 'a'].includes(e.key.toLowerCase())) ||
-                (e.metaKey && e.shiftKey && ['3', '4', '5'].includes(e.key)) ||
-                e.key === 'F12'
+                (e.metaKey && ['c', 'v', 's', 'p'].includes(e.key.toLowerCase()))
             ) {
                 e.preventDefault();
-                triggerCheatViolation(`Pintasan terlarang (${e.key})`);
+                triggerCheatViolation(`Tombol terlarang (${e.key})`);
             }
         });
 
-        // ==================== TOAST HELPER ====================
+        // ==================== UTILITAS TOAST ====================
         window.showToast = function(message, type = 'info') {
             const container = document.getElementById('toast-container');
+            if (!container) return;
+
             const colors = {
-                success: 'bg-emerald-800 text-white',
-                warning: 'bg-amber-500 text-slate-950 font-semibold',
-                danger: 'bg-red-700 text-white',
-                info: 'bg-slate-900 text-white'
+                info: 'bg-slate-900 text-white',
+                success: 'bg-emerald-700 text-white',
+                warning: 'bg-amber-400 text-slate-900 font-semibold',
+                danger: 'bg-red-600 text-white'
             };
 
             const toast = document.createElement('div');

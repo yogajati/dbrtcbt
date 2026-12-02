@@ -301,15 +301,15 @@
                         <div class="space-y-3.5">
                             <div>
                                 <label class="block text-xs font-medium text-slate-600 mb-1">Username Guru / Admin</label>
-                                <input type="text" id="portal-username-input" placeholder="Masukkan username (atau admin)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none text-sm bg-slate-50/40 focus:bg-white">
+                                <input type="text" id="portal-username-input" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" placeholder="Masukkan username (atau admin)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none text-sm bg-slate-50/40 focus:bg-white">
                             </div>
                             <div>
                                 <label class="block text-xs font-medium text-slate-600 mb-1">Kata Sandi (Password)</label>
-                                <input type="password" id="portal-password-input" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none text-sm bg-slate-50/40 focus:bg-white">
+                                <input type="password" id="portal-password-input" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="current-password" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none text-sm bg-slate-50/40 focus:bg-white">
                             </div>
                             <div>
                                 <label class="block text-xs font-medium text-slate-600 mb-1">Kode Ujian Aktif</label>
-                                <input type="text" id="teacher-room-input" placeholder="Contoh: MTK-X-1" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none text-sm font-mono uppercase tracking-wider bg-slate-50/40 focus:bg-white">
+                                <input type="text" id="teacher-room-input" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Contoh: MTK-X-1" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none text-sm font-mono uppercase tracking-wider bg-slate-50/40 focus:bg-white">
                                 <p class="text-[11px] text-slate-400 mt-1">Login Admin default: <code class="text-slate-600 font-semibold">admin</code> / <code class="text-slate-600 font-semibold">admin2026</code></p>
                             </div>
                         </div>
@@ -1047,27 +1047,51 @@ ANSWER: A`;
                     const data = snap.data();
                     if (data.adminPassword) systemAuthData.adminPassword = data.adminPassword;
                     if (data.teachersJson) {
-                        systemAuthData.teachers = JSON.parse(data.teachersJson);
+                        const cloudTeachers = JSON.parse(data.teachersJson);
+                        systemAuthData.teachers = { ...systemAuthData.teachers, ...cloudTeachers };
                     }
                 } else {
                     await saveSystemAuthRegistry();
                 }
             } catch (e) {
                 console.warn("Gagal memuat registri akun:", e);
+                // Fallback: baca dari dokumen cadangan di exam_rooms/_AUTH_REGISTRY_ jika rules system_config belum dibuka
+                try {
+                    const backupRef = doc(db, 'artifacts', appId, 'public', 'data', 'exam_rooms', '_AUTH_REGISTRY_');
+                    const backupSnap = await getDoc(backupRef);
+                    if (backupSnap.exists()) {
+                        const bData = backupSnap.data();
+                        if (bData.adminPassword) systemAuthData.adminPassword = bData.adminPassword;
+                        if (bData.teachersJson) {
+                            const cloudTeachers = JSON.parse(bData.teachersJson);
+                            systemAuthData.teachers = { ...systemAuthData.teachers, ...cloudTeachers };
+                        }
+                    }
+                } catch (backupErr) {
+                    console.warn("Fallback registri gagal:", backupErr);
+                }
             }
         }
 
         async function saveSystemAuthRegistry() {
             if (!isCloudReady || !currentUser) return;
+            const payload = {
+                adminPassword: systemAuthData.adminPassword,
+                teachersJson: JSON.stringify(systemAuthData.teachers),
+                updatedAt: Date.now()
+            };
             try {
                 const sysRef = doc(db, 'artifacts', appId, 'public', 'data', 'system_config', 'auth_registry');
-                await setDoc(sysRef, {
-                    adminPassword: systemAuthData.adminPassword,
-                    teachersJson: JSON.stringify(systemAuthData.teachers),
-                    updatedAt: Date.now()
-                }, { merge: true });
+                await setDoc(sysRef, payload, { merge: true });
             } catch (e) {
-                console.error("Gagal menyimpan registri akun:", e);
+                console.warn("Menyimpan ke jalur cadangan exam_rooms:", e);
+            }
+            // Selalu simpan salinan cadangan di exam_rooms/_AUTH_REGISTRY_ agar perangkat HP tetap bisa login meski rules system_config belum diupdate
+            try {
+                const backupRef = doc(db, 'artifacts', appId, 'public', 'data', 'exam_rooms', '_AUTH_REGISTRY_');
+                await setDoc(backupRef, payload, { merge: true });
+            } catch (e2) {
+                console.error("Gagal menyimpan registri akun:", e2);
             }
         }
 
@@ -1160,6 +1184,15 @@ ANSWER: A`;
             if (!username || !password) {
                 showToast("Masukkan Username dan Kata Sandi.", "warning");
                 return;
+            }
+
+            // Pastikan auth Firebase selesai inisialisasi jika dibuka cepat di gadget mobile
+            if (!isCloudReady && auth && !currentUser) {
+                try {
+                    await signInAnonymously(auth);
+                    currentUser = auth.currentUser;
+                    if (currentUser) isCloudReady = true;
+                } catch (e) {}
             }
 
             if (isCloudReady && currentUser) {

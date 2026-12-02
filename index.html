@@ -305,142 +305,113 @@
                         <div class="space-y-3.5">
                             <div>
                                 <label class="block text-xs font-medium text-slate-600 mb-1">Kode Ujian</label>
-                                <input type="text" id="teacher-room-input" value="UH TP 1" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none text-sm font-mono uppercase tracking-wider transition bg-slate-50/40 focus:bg-white">
+                                <input type="text" id="teacher-room-input" value="UH TP 1" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none text-sm font-mono uppercase tracking-wider bg-slate-50/40 focus:bg-white">
                             </div>
                             <div>
-                                <label class="block text-xs font-medium text-slate-600 mb-1">PIN Akses</label>
-                                <input type="password" id="teacher-pin-input" value="1234" placeholder="Default: 1234" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none text-sm transition bg-slate-50/40 focus:bg-white">
+                                <label class="block text-xs font-medium text-slate-600 mb-1">PIN Akses Guru</label>
+                                <input type="password" id="teacher-pin-input" value="1234" placeholder="••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none text-sm bg-slate-50/40 focus:bg-white">
+                                <p class="text-[11px] text-slate-400 mt-1">PIN default: 1234</p>
                             </div>
                         </div>
                     </div>
 
-                    <button onclick="enterTeacherPortal()" class="mt-6 w-full py-3.5 sm:py-3 px-5 min-h-[48px] bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white font-semibold rounded-xl shadow-xs transition flex items-center justify-center gap-2 text-sm active:scale-[0.99]">
-                        <span>Masuk Portal Guru</span>
-                        <i class="fas fa-lock text-xs text-amber-400"></i>
-                    </button>
+                    <div class="mt-6">
+                        <button onclick="enterTeacherPortal()" class="w-full py-3.5 sm:py-3 px-5 min-h-[48px] bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white font-semibold rounded-xl shadow-xs transition flex items-center justify-center gap-2 text-sm active:scale-[0.99]">
+                            <span>Masuk Portal Guru</span>
+                            <i class="fas fa-arrow-right text-xs text-amber-400"></i>
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
     </main>
 
-    <!-- ==================== VIEW 2: DASHBOARD GURU & LIVE MONITORING ==================== -->
-    <main id="view-teacher" class="hidden flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-6">
-        <!-- Header Bar Guru -->
-        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-sm shrink-0">
-                    <i class="fas fa-desktop"></i>
+    <!-- ==================== VIEW 2: PORTAL GURU ==================== -->
+    <main id="view-teacher" class="hidden flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        <!-- Header & Navigasi Tab Guru -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+            <div>
+                <div class="flex items-center gap-2.5">
+                    <h2 class="text-xl font-bold text-slate-900">Ruang Ujian: <span id="active-teacher-room" class="font-mono text-emerald-700">UH TP 1</span></h2>
+                    <span id="teacher-room-status-badge" class="px-2 py-0.5 text-[11px] font-semibold bg-emerald-50 text-emerald-700 rounded-md border border-emerald-200/60">Aktif</span>
                 </div>
-                <div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <h2 class="font-bold text-slate-900 text-base">Ruang <span id="active-teacher-room" class="font-mono text-emerald-700">UH TP 1</span></h2>
-                        <span id="teacher-room-status-badge" class="px-2 py-0.5 text-[11px] font-semibold bg-emerald-50 text-emerald-700 rounded-md border border-emerald-200/60">Aktif</span>
-                    </div>
-                    <p class="text-xs text-slate-500 mt-0.5">Paket soal acak per nomor presensi</p>
-                </div>
+                <p class="text-xs text-slate-500 mt-0.5">Pemantauan peserta langsung, pengaturan paket soal &amp; rekap nilai.</p>
             </div>
 
-            <!-- Sub-Tab Navigasi Guru -->
-            <div class="flex flex-wrap gap-1.5 bg-slate-100/80 p-1 rounded-xl border border-slate-200/50">
-                <button onclick="switchTeacherTab('monitor')" id="tab-btn-monitor" class="flex-1 sm:flex-none px-3.5 py-2 rounded-lg text-xs font-semibold transition bg-white text-slate-900 shadow-2xs">
+            <div class="flex bg-slate-200/70 p-1 rounded-xl w-fit overflow-x-auto max-w-full">
+                <button onclick="switchTeacherTab('monitor')" id="tab-btn-monitor" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-2xs transition whitespace-nowrap">
                     Monitoring
                 </button>
-                <button onclick="switchTeacherTab('bank')" id="tab-btn-bank" class="flex-1 sm:flex-none px-3.5 py-2 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900">
+                <button onclick="switchTeacherTab('bank')" id="tab-btn-bank" class="px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition whitespace-nowrap">
                     Bank Soal (<span id="bank-question-count">0</span>)
                 </button>
-                <button onclick="switchTeacherTab('settings')" id="tab-btn-settings" class="flex-1 sm:flex-none px-3.5 py-2 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900">
+                <button onclick="switchTeacherTab('settings')" id="tab-btn-settings" class="px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition whitespace-nowrap">
                     Pengaturan
                 </button>
             </div>
         </div>
 
-        <!-- TAB 1: LIVE MONITORING SISWA -->
+        <!-- TAB 1: LIVE MONITORING -->
         <div id="teacher-tab-monitor" class="space-y-5">
-            <!-- Statistik Ringkas -->
+            <!-- Ringkasan Statistik Minimalis -->
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                 <div class="bg-white p-4 rounded-2xl border border-slate-200/80">
-                    <p class="text-xs text-slate-500 font-medium">Total Peserta</p>
+                    <p class="text-xs font-medium text-slate-400">Total Peserta</p>
                     <p id="stat-total-students" class="text-2xl font-bold text-slate-900 mt-1">0</p>
                 </div>
                 <div class="bg-white p-4 rounded-2xl border border-slate-200/80">
-                    <p class="text-xs text-slate-500 font-medium">Mengerjakan</p>
+                    <p class="text-xs font-medium text-slate-400">Sedang Ujian</p>
                     <p id="stat-active-students" class="text-2xl font-bold text-emerald-700 mt-1">0</p>
                 </div>
                 <div class="bg-white p-4 rounded-2xl border border-slate-200/80">
-                    <p class="text-xs text-slate-500 font-medium">Peringatan</p>
+                    <p class="text-xs font-medium text-slate-400">Peringatan</p>
                     <p id="stat-cheat-alerts" class="text-2xl font-bold text-red-600 mt-1">0</p>
                 </div>
                 <div class="bg-white p-4 rounded-2xl border border-slate-200/80">
-                    <p class="text-xs text-slate-500 font-medium">Rata-rata Nilai</p>
+                    <p class="text-xs font-medium text-slate-400">Rata-rata Nilai</p>
                     <p id="stat-avg-score" class="text-2xl font-bold text-amber-600 mt-1">0</p>
                 </div>
             </div>
 
-            <!-- Tabel Live Siswa -->
+            <!-- Tabel Monitoring Peserta -->
             <div class="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
-                <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
                     <h3 class="font-bold text-slate-900 text-sm">Daftar Peserta Ujian</h3>
                     <div class="flex flex-wrap items-center gap-2">
-                        <button id="btn-force-collect-all" onclick="openForceCollectModal()" class="text-xs font-bold px-3.5 py-1.5 rounded-lg bg-amber-400 text-slate-950 hover:bg-amber-300 transition border border-amber-500/60 flex items-center gap-1.5 shadow-2xs">
+                        <button id="btn-force-collect-all" onclick="openForceCollectModal()" class="px-3.5 py-2 text-xs font-bold rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 transition flex items-center gap-1.5 shadow-2xs">
                             <i class="fas fa-stop-circle"></i>
                             <span>Kumpulkan Semua</span>
                         </button>
-                        <button id="btn-reopen-exam" onclick="reopenExamRoom()" class="hidden text-xs font-semibold px-3 py-1.5 rounded-lg bg-sky-50 text-sky-800 hover:bg-sky-100 transition border border-sky-200/70 flex items-center gap-1.5">
+                        <button id="btn-reopen-exam" onclick="reopenExamRoom()" class="hidden px-3.5 py-2 text-xs font-bold rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white transition flex items-center gap-1.5 shadow-2xs">
                             <i class="fas fa-play-circle"></i>
                             <span>Buka Akses Ujian</span>
                         </button>
-                        <button onclick="exportResultsCSV()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition border border-emerald-200/60 flex items-center gap-1.5">
-                            <i class="fas fa-file-csv"></i>
-                            <span>Unduh CSV</span>
+                        <button onclick="exportResultsCSV()" class="px-3.5 py-2 text-xs font-semibold rounded-xl bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition">
+                            <i class="fas fa-download mr-1"></i> Unduh CSV
                         </button>
-                        <button onclick="openResetDataModal()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-red-50 text-red-700 hover:bg-red-100 transition border border-red-200/60 flex items-center gap-1.5">
-                            <i class="fas fa-rotate-left"></i>
-                            <span>Reset Data</span>
+                        <button onclick="openResetDataModal()" class="px-3.5 py-2 text-xs font-semibold rounded-xl bg-red-50 text-red-700 hover:bg-red-100 transition">
+                            <i class="fas fa-trash-alt mr-1"></i> Reset Data
                         </button>
                     </div>
                 </div>
 
-                <!-- Bar Filter Sortir Tanggal, Bulan, Tahun, & Kode Ujian -->
-                <div class="px-5 py-3.5 bg-slate-50/90 border-b border-slate-200/70 grid grid-cols-2 sm:grid-cols-5 gap-2.5 items-end">
-                    <div>
+                <!-- Bar Filter Sortir Kalender Tanggal & Kode Ujian -->
+                <div class="px-5 py-3.5 bg-slate-50/90 border-b border-slate-200/70 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+                    <div class="sm:col-span-5">
                         <label class="block text-[11px] font-semibold text-slate-500 mb-1">Kode Ujian / Mapel</label>
-                        <select id="filter-room-select" onchange="applyMonitoringFilters()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 focus:border-emerald-600 outline-none">
+                        <select id="filter-room-select" onchange="applyMonitoringFilters()" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 focus:border-emerald-600 outline-none">
                             <option value="CURRENT">Ruang Aktif</option>
                             <option value="ALL">Semua Kode Ujian</option>
                         </select>
                     </div>
-                    <div>
-                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">Tanggal</label>
-                        <select id="filter-day-select" onchange="applyMonitoringFilters()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 focus:border-emerald-600 outline-none">
-                            <option value="">Semua Tanggal</option>
-                        </select>
+                    <div class="sm:col-span-5">
+                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">Tanggal Pelaksanaan (Kalender)</label>
+                        <div class="relative">
+                            <input type="date" id="filter-date-picker" onchange="applyMonitoringFilters()" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 focus:border-emerald-600 outline-none cursor-pointer">
+                        </div>
                     </div>
-                    <div>
-                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">Bulan</label>
-                        <select id="filter-month-select" onchange="applyMonitoringFilters()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 focus:border-emerald-600 outline-none">
-                            <option value="">Semua Bulan</option>
-                            <option value="01">Januari</option>
-                            <option value="02">Februari</option>
-                            <option value="03">Maret</option>
-                            <option value="04">April</option>
-                            <option value="05">Mei</option>
-                            <option value="06">Juni</option>
-                            <option value="07">Juli</option>
-                            <option value="08">Agustus</option>
-                            <option value="09">September</option>
-                            <option value="10">Oktober</option>
-                            <option value="11">November</option>
-                            <option value="12">Desember</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">Tahun</label>
-                        <select id="filter-year-select" onchange="applyMonitoringFilters()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 focus:border-emerald-600 outline-none">
-                            <option value="">Semua Tahun</option>
-                        </select>
-                    </div>
-                    <div class="col-span-2 sm:col-span-1">
-                        <button type="button" onclick="resetMonitoringFilters()" class="w-full py-1.5 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 font-semibold text-xs transition">
+                    <div class="sm:col-span-2">
+                        <button type="button" onclick="resetMonitoringFilters()" class="w-full py-2 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 font-semibold text-xs transition">
                             Reset Filter
                         </button>
                     </div>
@@ -459,11 +430,12 @@
                                 <th class="py-3 px-4 font-semibold">Peringatan</th>
                                 <th class="py-3 px-4 font-semibold">Nilai</th>
                                 <th class="py-3 px-4 font-semibold">Aktivitas</th>
+                                <th class="py-3 px-4 font-semibold text-right">Aksi</th>
                             </tr>
                         </thead>
                         <tbody id="monitoring-table-body" class="divide-y divide-slate-100 text-sm">
                             <tr>
-                                <td colspan="9" class="py-10 text-center text-slate-400 text-xs">
+                                <td colspan="10" class="py-10 text-center text-slate-400 text-xs">
                                     Belum ada peserta yang masuk ke ruang <strong class="text-slate-600">UH TP 1</strong>.
                                 </td>
                             </tr>
@@ -689,7 +661,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, getDoc, collection, onSnapshot, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, doc, setDoc, getDoc, updateDoc, collection, onSnapshot, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // =========================================================================
         // KONFIGURASI FIREBASE (DISUNTIKKAN OTOMATIS OLEH GITHUB ACTIONS SECRETS)
@@ -1371,44 +1343,25 @@ ANSWER: C`;
         let allCloudStudentsList = [];
         let latestStudentsList = [];
 
-        function populateMonitoringFilterDropdowns() {
-            const daySelect = document.getElementById('filter-day-select');
-            if (daySelect && daySelect.options.length <= 1) {
-                for (let d = 1; d <= 31; d++) {
-                    const val = String(d).padStart(2, '0');
-                    const opt = document.createElement('option');
-                    opt.value = val;
-                    opt.textContent = val;
-                    daySelect.appendChild(opt);
-                }
-            }
-
-            const yearSelect = document.getElementById('filter-year-select');
-            if (yearSelect && yearSelect.options.length <= 1) {
-                const currentYear = new Date().getFullYear();
-                for (let y = currentYear - 1; y <= currentYear + 2; y++) {
-                    const opt = document.createElement('option');
-                    opt.value = String(y);
-                    opt.textContent = String(y);
-                    yearSelect.appendChild(opt);
-                }
-            }
-        }
-
         function updateRoomFilterOptions(allStudents) {
             const roomSelect = document.getElementById('filter-room-select');
             if (!roomSelect) return;
             const prevValue = roomSelect.value || 'CURRENT';
 
-            const uniqueRooms = new Set([activeRoomCode]);
+            const normalizedActive = (activeRoomCode || '').trim().toUpperCase();
+            const uniqueRooms = new Set([normalizedActive]);
             allStudents.forEach(s => {
-                if (s.roomCode) uniqueRooms.add(s.roomCode);
+                if (s.roomCode) {
+                    uniqueRooms.add(String(s.roomCode).trim().toUpperCase());
+                }
             });
 
-            let html = `<option value="CURRENT">Ruang Aktif (${activeRoomCode})</option>`;
+            let html = `<option value="CURRENT">Ruang Aktif (${normalizedActive})</option>`;
             html += `<option value="ALL">Semua Kode Ujian</option>`;
             Array.from(uniqueRooms).sort().forEach(rc => {
-                html += `<option value="${rc}">${rc}</option>`;
+                if (rc) {
+                    html += `<option value="${rc}">${rc}</option>`;
+                }
             });
 
             roomSelect.innerHTML = html;
@@ -1420,33 +1373,39 @@ ANSWER: C`;
         }
 
         function getAttemptDateParts(student) {
-            const ts = student.startTime || student.updatedAt || Date.now();
+            const ts = Number(student.startTime) || Number(student.updatedAt) || Date.now();
             const d = new Date(ts);
             const day = String(d.getDate()).padStart(2, '0');
             const month = String(d.getMonth() + 1).padStart(2, '0');
             const year = String(d.getFullYear());
-            return { day, month, year, formatted: `${day}/${month}/${year}` };
+            return {
+                day,
+                month,
+                year,
+                isoDate: `${year}-${month}-${day}`,
+                formatted: `${day}/${month}/${year}`
+            };
         }
 
         window.applyMonitoringFilters = function() {
-            const roomFilter = document.getElementById('filter-room-select')?.value || 'CURRENT';
-            const dayFilter = document.getElementById('filter-day-select')?.value || '';
-            const monthFilter = document.getElementById('filter-month-select')?.value || '';
-            const yearFilter = document.getElementById('filter-year-select')?.value || '';
+            const roomFilter = (document.getElementById('filter-room-select')?.value || 'CURRENT').trim().toUpperCase();
+            const pickedDate = document.getElementById('filter-date-picker')?.value || ''; // Format YYYY-MM-DD
+            const normalizedActive = (activeRoomCode || '').trim().toUpperCase();
 
             const filtered = allCloudStudentsList.filter(s => {
-                if (s.isDeleted) return false;
+                if (s.isDeleted === true) return false;
 
+                const studentRoom = String(s.roomCode || '').trim().toUpperCase();
                 if (roomFilter === 'CURRENT') {
-                    if (s.roomCode !== activeRoomCode) return false;
+                    if (studentRoom && studentRoom !== normalizedActive) return false;
                 } else if (roomFilter !== 'ALL') {
-                    if (s.roomCode !== roomFilter) return false;
+                    if (studentRoom !== roomFilter) return false;
                 }
 
-                const { day, month, year } = getAttemptDateParts(s);
-                if (dayFilter && day !== dayFilter) return false;
-                if (monthFilter && month !== monthFilter) return false;
-                if (yearFilter && year !== yearFilter) return false;
+                if (pickedDate) {
+                    const { isoDate } = getAttemptDateParts(s);
+                    if (isoDate !== pickedDate) return false;
+                }
 
                 return true;
             });
@@ -1457,17 +1416,12 @@ ANSWER: C`;
         window.resetMonitoringFilters = function() {
             const roomSelect = document.getElementById('filter-room-select');
             if (roomSelect) roomSelect.value = 'CURRENT';
-            const daySelect = document.getElementById('filter-day-select');
-            if (daySelect) daySelect.value = '';
-            const monthSelect = document.getElementById('filter-month-select');
-            if (monthSelect) monthSelect.value = '';
-            const yearSelect = document.getElementById('filter-year-select');
-            if (yearSelect) yearSelect.value = '';
+            const datePicker = document.getElementById('filter-date-picker');
+            if (datePicker) datePicker.value = '';
             applyMonitoringFilters();
         };
 
         function startTeacherCloudListeners() {
-            populateMonitoringFilterDropdowns();
             if (!isCloudReady || !currentUser) return;
             if (unsubscribeStudents) unsubscribeStudents();
             if (unsubscribeRoom) unsubscribeRoom();
@@ -1612,7 +1566,7 @@ ANSWER: C`;
             document.getElementById('stat-avg-score').textContent = avg;
 
             if (students.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="9" class="py-10 text-center text-slate-400 text-xs">Tidak ada data peserta yang sesuai dengan filter terpilih.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="10" class="py-10 text-center text-slate-400 text-xs">Tidak ada data peserta yang sesuai dengan filter terpilih.</td></tr>`;
                 return;
             }
 
@@ -1623,6 +1577,7 @@ ANSWER: C`;
                 const totalQ = s.totalQuestions || 1;
                 const pct = Math.min(100, Math.round((answeredCount / totalQ) * 100));
                 const dateInfo = getAttemptDateParts(s);
+                const safeDocId = String(s.id || '').replace(/'/g, "\\'");
 
                 let statusBadge = `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-700">Mengerjakan</span>`;
                 if (s.status === 'finished') {
@@ -1664,6 +1619,11 @@ ANSWER: C`;
                         <td class="py-3 px-4">${vBadge}</td>
                         <td class="py-3 px-4 font-bold text-slate-900 text-xs">${s.score ?? '-'}</td>
                         <td class="py-3 px-4 text-[11px] text-slate-400 truncate max-w-[160px]">${s.lastActivity || '-'}</td>
+                        <td class="py-3 px-4 text-right">
+                            <button type="button" onclick="deleteSingleAttempt('${safeDocId}')" title="Hapus data siswa ini" class="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition">
+                                <i class="fas fa-trash-alt text-xs"></i>
+                            </button>
+                        </td>
                     </tr>
                 `;
             }).join('');
@@ -1724,10 +1684,7 @@ ANSWER: C`;
 
             const roomFilter = document.getElementById('filter-room-select')?.value || 'CURRENT';
             const fileLabel = roomFilter === 'CURRENT' ? activeRoomCode : (roomFilter === 'ALL' ? 'Semua_Kode' : roomFilter);
-            const dayFilter = document.getElementById('filter-day-select')?.value || '';
-            const monthFilter = document.getElementById('filter-month-select')?.value || '';
-            const yearFilter = document.getElementById('filter-year-select')?.value || '';
-            const dateSuffix = [yearFilter, monthFilter, dayFilter].filter(Boolean).join('-');
+            const pickedDate = document.getElementById('filter-date-picker')?.value || '';
 
             const csvContent = "data:text/csv;charset=utf-8,"
                 + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
@@ -1735,21 +1692,21 @@ ANSWER: C`;
             const encodedUri = encodeURI(csvContent);
             const link = document.createElement("a");
             link.setAttribute("href", encodedUri);
-            link.setAttribute("download", `Hasil_CBT_${fileLabel.replace(/\s+/g, '_')}${dateSuffix ? '_' + dateSuffix : ''}.csv`);
+            const suffixStr = pickedDate ? `_${pickedDate}` : '';
+            link.setAttribute("download", `Hasil_${fileLabel}${suffixStr}.csv`);
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
-            showToast(`Berhasil mengunduh ${latestStudentsList.length} data peserta.`, "success");
         };
 
         window.openResetDataModal = function() {
             if (latestStudentsList.length === 0) {
-                showToast("Tidak ada data peserta yang tampil untuk direset.", "warning");
+                showToast("Tidak ada data sesuai filter yang perlu direset.", "info");
                 return;
             }
-            const desc = document.getElementById('reset-modal-description');
-            if (desc) {
-                desc.innerHTML = `Sebanyak <strong class="text-red-600">${latestStudentsList.length} data peserta</strong> yang tampil sesuai filter saat ini akan dihapus permanen dari daftar monitoring.`;
+            const descEl = document.getElementById('reset-modal-description');
+            if (descEl) {
+                descEl.innerHTML = `Sebanyak <strong class="text-red-600">${latestStudentsList.length} data peserta</strong> yang tampil sesuai filter saat ini akan dihapus permanen dari daftar monitoring.`;
             }
             const modal = document.getElementById('reset-data-modal');
             if (modal) {
@@ -1766,31 +1723,63 @@ ANSWER: C`;
             }
         };
 
+        window.deleteSingleAttempt = async function(docId) {
+            if (!docId) return;
+            allCloudStudentsList = allCloudStudentsList.filter(s => s.id !== docId);
+            applyMonitoringFilters();
+
+            if (isCloudReady && currentUser) {
+                try {
+                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'exam_attempts', docId);
+                    try {
+                        await deleteDoc(docRef);
+                    } catch (delErr) {
+                        await updateDoc(docRef, { isDeleted: true, deletedAt: Date.now() });
+                    }
+                    showToast("Data siswa dihapus.", "success");
+                } catch (err) {
+                    console.error("Gagal menghapus satu data:", err);
+                    showToast("Gagal menghapus di server.", "danger");
+                }
+            } else {
+                showToast("Data siswa dihapus (Lokal).", "info");
+            }
+        };
+
         window.executeClearRoomAttempts = async function() {
             closeResetDataModal();
             const targets = [...latestStudentsList];
             if (targets.length === 0) return;
 
+            // Bersihkan tampilan UI segera agar responsif
+            const targetIds = new Set(targets.map(t => t.id));
+            allCloudStudentsList = allCloudStudentsList.filter(s => !targetIds.has(s.id));
+            applyMonitoringFilters();
+
             if (isCloudReady && currentUser) {
                 try {
-                    const ops = targets.map(async (item) => {
+                    let successCount = 0;
+                    for (const item of targets) {
                         const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'exam_attempts', item.id);
                         try {
                             await deleteDoc(docRef);
+                            successCount++;
                         } catch (delErr) {
-                            await setDoc(docRef, { isDeleted: true, deletedAt: Date.now() }, { merge: true });
+                            try {
+                                await updateDoc(docRef, { isDeleted: true, deletedAt: Date.now() });
+                                successCount++;
+                            } catch (updErr) {
+                                await setDoc(docRef, { isDeleted: true, deletedAt: Date.now() }, { merge: true });
+                                successCount++;
+                            }
                         }
-                    });
-                    await Promise.all(ops);
-                    showToast(`${targets.length} data peserta berhasil dihapus/direset.`, "success");
+                    }
+                    showToast(`${successCount} data peserta berhasil dihapus/direset.`, "success");
                 } catch (err) {
                     console.error("Gagal mereset data:", err);
-                    showToast("Gagal mereset data di Cloud. Periksa koneksi internet.", "danger");
+                    showToast("Sebagian data gagal dihapus di Cloud. Periksa koneksi internet.", "danger");
                 }
             } else {
-                const targetIds = new Set(targets.map(t => t.id));
-                allCloudStudentsList = allCloudStudentsList.filter(s => !targetIds.has(s.id));
-                applyMonitoringFilters();
                 showToast("Data peserta lokal berhasil direset.", "info");
             }
         };

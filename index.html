@@ -386,9 +386,17 @@
                             <i class="fas fa-play-circle"></i>
                             <span>Buka Akses Ujian</span>
                         </button>
-                        <button onclick="exportResultsCSV()" class="px-3.5 py-2 text-xs font-semibold rounded-xl bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition">
-                            <i class="fas fa-download mr-1"></i> Unduh CSV
-                        </button>
+                        <div class="inline-flex items-center rounded-xl bg-emerald-50 border border-emerald-200/70 p-0.5">
+                            <button onclick="exportResultsCSV('summary')" class="px-3 py-1.5 text-xs font-semibold rounded-lg text-emerald-800 hover:bg-emerald-100 transition flex items-center gap-1.5">
+                                <i class="fas fa-file-csv"></i>
+                                <span>Unduh CSV (Nilai)</span>
+                            </button>
+                            <span class="w-px h-4 bg-emerald-200"></span>
+                            <button onclick="exportResultsCSV('detailed')" class="px-3 py-1.5 text-xs font-semibold rounded-lg text-emerald-900 hover:bg-emerald-200/80 transition flex items-center gap-1.5" title="Sertakan jawaban siswa, kunci, status benar/salah, dan durasi tiap nomor">
+                                <i class="fas fa-list-check"></i>
+                                <span>CSV Komplit (Jawaban)</span>
+                            </button>
+                        </div>
                         <button onclick="openResetDataModal()" class="px-3.5 py-2 text-xs font-semibold rounded-xl bg-red-50 text-red-700 hover:bg-red-100 transition">
                             <i class="fas fa-trash-alt mr-1"></i> Reset Data
                         </button>
@@ -1602,23 +1610,23 @@ ANSWER: C`;
                         <td class="py-3 px-4 text-xs text-slate-500">${s.className}</td>
                         <td class="py-3 px-4">
                             <div class="flex flex-col gap-0.5">
-                                <span class="text-[10px] font-mono font-bold text-emerald-700">${s.roomCode || '-'}</span>
-                                <span class="px-1.5 py-0.5 text-[10px] font-medium bg-amber-50 text-amber-800 rounded border border-amber-200/60 w-fit">${s.packageName || '-'}</span>
+                                <span class="text-[11px] font-mono font-bold text-slate-700">${s.roomCode || '-'}</span>
+                                <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200/70 w-fit">${s.packageName || '-'}</span>
                             </div>
                         </td>
-                        <td class="py-3 px-4 text-[11px] text-slate-500 font-mono">${dateInfo.formatted}</td>
+                        <td class="py-3 px-4 text-[11px] font-mono text-slate-500 whitespace-nowrap">${dateInfo.formatted}</td>
                         <td class="py-3 px-4">${statusBadge}</td>
                         <td class="py-3 px-4">
                             <div class="flex items-center gap-2">
                                 <div class="w-16 bg-slate-100 h-1.5 rounded-full overflow-hidden">
-                                    <div class="bg-emerald-600 h-full" style="width: ${pct}%"></div>
+                                    <div class="bg-emerald-600 h-full rounded-full" style="width: ${pct}%"></div>
                                 </div>
                                 <span class="text-[11px] font-medium text-slate-500">${answeredCount}/${totalQ}</span>
                             </div>
                         </td>
                         <td class="py-3 px-4">${vBadge}</td>
-                        <td class="py-3 px-4 font-bold text-slate-900 text-xs">${s.score ?? '-'}</td>
-                        <td class="py-3 px-4 text-[11px] text-slate-400 truncate max-w-[160px]">${s.lastActivity || '-'}</td>
+                        <td class="py-3 px-4 font-bold text-xs text-slate-900">${s.score ?? '-'}</td>
+                        <td class="py-3 px-4 text-[11px] text-slate-400 max-w-[160px] truncate">${s.lastActivity || '-'}</td>
                         <td class="py-3 px-4 text-right">
                             <button type="button" onclick="deleteSingleAttempt('${safeDocId}')" title="Hapus data siswa ini" class="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition">
                                 <i class="fas fa-trash-alt text-xs"></i>
@@ -1629,7 +1637,7 @@ ANSWER: C`;
             }).join('');
         }
 
-        window.exportResultsCSV = function() {
+        window.exportResultsCSV = function(mode = 'summary') {
             if (latestStudentsList.length === 0) {
                 showToast("Tidak ada data sesuai filter untuk diunduh.", "warning");
                 return;
@@ -1637,7 +1645,14 @@ ANSWER: C`;
             const maxQCount = latestStudentsList.reduce((max, s) => Math.max(max, s.totalQuestions || 0), 0);
             const perQuestionHeaders = [];
             for (let i = 1; i <= maxQCount; i++) {
-                perQuestionHeaders.push(`"Waktu Soal ${i} (detik)"`);
+                if (mode === 'detailed') {
+                    perQuestionHeaders.push(`"No.${i} Jawaban"`);
+                    perQuestionHeaders.push(`"No.${i} Kunci"`);
+                    perQuestionHeaders.push(`"No.${i} Status"`);
+                    perQuestionHeaders.push(`"No.${i} Waktu (dtk)"`);
+                } else {
+                    perQuestionHeaders.push(`"Waktu Soal ${i} (detik)"`);
+                }
             }
 
             const headers = [
@@ -1657,12 +1672,32 @@ ANSWER: C`;
 
             const rows = latestStudentsList.map(s => {
                 const durationsObj = s.questionDurations || {};
+                const detailsList = Array.isArray(s.questionDetails) ? s.questionDetails : [];
+                const answersObj = s.answers || {};
                 let totalSec = 0;
                 const perQuestionCols = [];
+
                 for (let i = 0; i < maxQCount; i++) {
                     const sec = Math.round(durationsObj[i] || 0);
                     totalSec += sec;
-                    perQuestionCols.push(sec);
+
+                    if (mode === 'detailed') {
+                        const det = detailsList[i];
+                        const chosenKey = det?.chosenOption || answersObj[i] || '-';
+                        const chosenText = det?.chosenText ? ` (${det.chosenText.replace(/"/g, "'")})` : '';
+                        const correctKey = det?.correctOption || '-';
+                        const correctText = det?.correctText ? ` (${det.correctText.replace(/"/g, "'")})` : '';
+                        const isCorrectLabel = det
+                            ? (det.chosenOption ? (det.isCorrect ? 'Benar' : 'Salah') : 'Kosong')
+                            : (answersObj[i] ? 'Terjawab' : 'Kosong');
+
+                        perQuestionCols.push(`"${chosenKey}${chosenText}"`);
+                        perQuestionCols.push(`"${correctKey}${correctText}"`);
+                        perQuestionCols.push(`"${isCorrectLabel}"`);
+                        perQuestionCols.push(sec);
+                    } else {
+                        perQuestionCols.push(sec);
+                    }
                 }
                 const dateInfo = getAttemptDateParts(s);
 
@@ -1685,6 +1720,7 @@ ANSWER: C`;
             const roomFilter = document.getElementById('filter-room-select')?.value || 'CURRENT';
             const fileLabel = roomFilter === 'CURRENT' ? activeRoomCode : (roomFilter === 'ALL' ? 'Semua_Kode' : roomFilter);
             const pickedDate = document.getElementById('filter-date-picker')?.value || '';
+            const modeTag = mode === 'detailed' ? '_Komplit_Jawaban' : '_Nilai';
 
             const csvContent = "data:text/csv;charset=utf-8,"
                 + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
@@ -1693,7 +1729,7 @@ ANSWER: C`;
             const link = document.createElement("a");
             link.setAttribute("href", encodedUri);
             const suffixStr = pickedDate ? `_${pickedDate}` : '';
-            link.setAttribute("download", `Hasil_${fileLabel}${suffixStr}.csv`);
+            link.setAttribute("download", `Hasil${modeTag}_${fileLabel}${suffixStr}.csv`);
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
@@ -2198,12 +2234,24 @@ ANSWER: C`;
             releaseScreenWakeLock();
 
             let correct = 0;
-            activeStudentQuestions.forEach((q, idx) => {
-                if (studentData.answers[idx] === q.answer) correct++;
+            const questionDetails = activeStudentQuestions.map((q, idx) => {
+                const chosen = studentData.answers[idx] || '';
+                const isRight = chosen === q.answer;
+                if (isRight) correct++;
+                const cleanText = (txt) => String(txt || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+                return {
+                    number: idx + 1,
+                    chosenOption: chosen,
+                    chosenText: chosen ? cleanText(q.options[chosen]) : '',
+                    correctOption: q.answer,
+                    correctText: cleanText(q.options[q.answer]),
+                    isCorrect: isRight
+                };
             });
             const finalScore = Math.round((correct / activeStudentQuestions.length) * 100);
 
             studentData.score = finalScore;
+            studentData.questionDetails = questionDetails;
             studentData.status = isForcedByCheat ? 'locked' : 'finished';
             studentData.lastActivity = customActivityReason
                 ? customActivityReason
@@ -2228,9 +2276,22 @@ ANSWER: C`;
         async function syncStudentStateToCloud() {
             if (!isCloudReady || !currentUser || !studentSessionId) return;
             try {
+                const cleanText = (txt) => String(txt || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+                const liveDetails = activeStudentQuestions.map((q, idx) => {
+                    const chosen = studentData.answers[idx] || '';
+                    return {
+                        number: idx + 1,
+                        chosenOption: chosen,
+                        chosenText: chosen ? cleanText(q.options[chosen]) : '',
+                        correctOption: q.answer,
+                        correctText: cleanText(q.options[q.answer]),
+                        isCorrect: chosen === q.answer
+                    };
+                });
                 const attemptRef = doc(db, 'artifacts', appId, 'public', 'data', 'exam_attempts', studentSessionId);
                 await setDoc(attemptRef, {
                     ...studentData,
+                    questionDetails: liveDetails,
                     updatedAt: Date.now()
                 }, { merge: true });
             } catch (err) {

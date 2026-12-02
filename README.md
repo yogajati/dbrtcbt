@@ -1,4 +1,4 @@
-# DeBritto CBT • Sistem Ujian Matematika Real-Time
+# DeBritto CBT • Sistem Ujian Berbasis Web
 
 **DeBritto CBT** adalah aplikasi *Computer-Based Test* (CBT) berbasis web yang ringan, responsif (*multi-device*), dan berjalan secara *real-time* menggunakan **Firebase Firestore** dan **GitHub Pages**. Dirancang khusus untuk kebutuhan evaluasi Matematika (mendukung rendering persamaan **LaTeX / MathJax**) serta dilengkapi sistem pengawasan anti-kecurangan otomatis.
 

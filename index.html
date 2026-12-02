@@ -535,7 +535,10 @@
 
                     <!-- Daftar Paket Tersimpan pada Kode Ujian Ini -->
                     <div class="bg-white p-5 rounded-2xl border border-slate-200/80">
-                        <h4 class="font-bold text-slate-900 text-xs uppercase tracking-wider mb-3">Paket Soal Aktif di Ruang <span id="active-pkg-room-label" class="font-mono text-emerald-700">-</span></h4>
+                        <div class="flex items-center justify-between mb-3">
+                            <h4 class="font-bold text-slate-900 text-xs uppercase tracking-wider">Paket Soal Aktif di Ruang <span id="active-pkg-room-label" class="font-mono text-emerald-700">-</span></h4>
+                            <span id="storage-usage-indicator" class="text-[10px] font-semibold text-slate-400">Kapasitas: 0%</span>
+                        </div>
                         <div id="saved-packages-list" class="space-y-2"></div>
                     </div>
                 </div>
@@ -876,6 +879,7 @@ ANSWER: A`;
         };
         let loggedInAccount = null; // { role: 'admin' | 'teacher', username, fullName, subjects, classes }
         let selectedPreviewPackageKey = null;
+        let currentRole = null;
 
         let activeRoomCode = 'MTK-X-1';
         let questionPackages = {}; // { [pkgKey]: { name, subject, targetClasses: [], questions: [] } }
@@ -1204,18 +1208,18 @@ ANSWER: A`;
             roleBadge.className = loggedInAccount.role === 'admin'
                 ? "px-2.5 py-0.5 text-[11px] font-bold bg-amber-400 text-slate-950 rounded-md uppercase tracking-wide"
                 : "px-2.5 py-0.5 text-[11px] font-bold bg-slate-900 text-amber-400 rounded-md uppercase tracking-wide";
-
-            document.getElementById('logged-in-fullname').textContent = loggedInAccount.fullName;
-            document.getElementById('logged-in-subjects-summary').textContent =
-                `Mapel: ${loggedInAccount.subjects.slice(0, 3).join(', ')}${loggedInAccount.subjects.length > 3 ? ` (+${loggedInAccount.subjects.length - 3} lainnya)` : ''} • ${loggedInAccount.classes.length} Kelas`;
-
-            // Tampilkan / Sembunyikan Tab Admin
+            // Tampilkan / Sembunyikan Tab Admin secara ketat
             const adminTabBtn = document.getElementById('tab-btn-admin');
+            const adminTabPanel = document.getElementById('teacher-tab-admin');
             if (loggedInAccount.role === 'admin') {
                 adminTabBtn.classList.remove('hidden');
             } else {
                 adminTabBtn.classList.add('hidden');
+                adminTabPanel.classList.add('hidden');
             }
+
+            // Selalu mulai dari tab Monitoring agar tidak ada sisa tampilan tab sebelumnya
+            switchTeacherTab('monitor');
 
             // Muat Konfigurasi Ruang Ujian dari Cloud
             questionPackages = {};
@@ -1263,6 +1267,11 @@ ANSWER: A`;
         };
 
         window.switchTeacherTab = function(tabName) {
+            if (tabName === 'admin' && (!loggedInAccount || loggedInAccount.role !== 'admin')) {
+                showToast("Akses ditolak: Hanya Super Admin yang dapat membuka menu ini.", "danger");
+                return;
+            }
+
             ['monitor', 'bank', 'kktp', 'admin'].forEach(t => {
                 document.getElementById(`teacher-tab-${t}`).classList.add('hidden');
                 const btn = document.getElementById(`tab-btn-${t}`);
@@ -1537,7 +1546,26 @@ ANSWER: A`;
         };
 
         async function pushRoomConfigToCloud() {
-            if (!isCloudReady || !currentUser) return;
+            const packagesJsonStr = JSON.stringify(questionPackages);
+            const byteLength = new Blob([packagesJsonStr]).size;
+            const usagePct = Math.min(100, Math.round((byteLength / 950000) * 100));
+            const usageBadge = document.getElementById('storage-usage-indicator');
+            if (usageBadge) {
+                usageBadge.textContent = `Kapasitas: ${usagePct}%`;
+                usageBadge.className = usagePct > 85
+                    ? "text-[10px] font-bold text-red-600"
+                    : "text-[10px] font-semibold text-slate-400";
+            }
+
+            if (byteLength > 980000) {
+                showToast("Ukuran total soal & gambar mendekati batas maksimal 1MB. Perkecil atau kurangi jumlah gambar.", "danger");
+                return false;
+            }
+
+            if (!isCloudReady || !currentUser) {
+                return true; // Tetap sukses di mode lokal
+            }
+
             try {
                 const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'exam_rooms', activeRoomCode);
                 await setDoc(roomRef, {
@@ -1547,12 +1575,14 @@ ANSWER: A`;
                     shuffleOptions: examConfig.shuffleOptions,
                     kktp: examConfig.kktp,
                     isClosed: examConfig.isClosed,
-                    packagesJson: JSON.stringify(questionPackages),
+                    packagesJson: packagesJsonStr,
                     updatedAt: Date.now()
                 }, { merge: true });
+                return true;
             } catch (err) {
                 console.error("Gagal menyinkronkan ruang ujian:", err);
-                showToast("Gagal menyimpan perubahan ke server.", "danger");
+                showToast("Gagal menyimpan ke server: " + (err.message || "Ukuran data terlalu besar"), "danger");
+                return false;
             }
         }
 
@@ -1617,43 +1647,83 @@ ANSWER: A`;
         };
 
         window.handleQuestionImageUpload = function(event, pkgKey, qIdx) {
-            const file = event.target.files[0];
+            const inputEl = event.target;
+            const file = inputEl.files && inputEl.files[0];
             if (!file) return;
-            if (!['image/jpeg', 'image/jpg', 'image/png'].includes(file.type)) {
+
+            const isValidImg = ['image/jpeg', 'image/jpg', 'image/png'].includes(file.type) ||
+                /\.(jpe?g|png)$/i.test(file.name);
+            if (!isValidImg) {
                 showToast("Format gambar harus JPG, JPEG, atau PNG.", "warning");
+                inputEl.value = '';
                 return;
             }
 
             const reader = new FileReader();
+            reader.onerror = function() {
+                showToast("Gagal membaca file gambar dari perangkat.", "danger");
+                inputEl.value = '';
+            };
             reader.onload = function(e) {
                 const img = new Image();
+                img.onerror = function() {
+                    showToast("File gambar rusak atau tidak dapat diproses.", "danger");
+                    inputEl.value = '';
+                };
                 img.onload = async function() {
-                    const canvas = document.createElement('canvas');
-                    const maxDim = 900;
-                    let w = img.width;
-                    let h = img.height;
-                    if (w > maxDim || h > maxDim) {
-                        if (w > h) {
-                            h = Math.round((h * maxDim) / w);
-                            w = maxDim;
-                        } else {
-                            w = Math.round((w * maxDim) / h);
-                            h = maxDim;
+                    try {
+                        const canvas = document.createElement('canvas');
+                        const maxDim = 720;
+                        let w = img.width;
+                        let h = img.height;
+                        if (w > maxDim || h > maxDim) {
+                            if (w > h) {
+                                h = Math.round((h * maxDim) / w);
+                                w = maxDim;
+                            } else {
+                                w = Math.round((w * maxDim) / h);
+                                h = maxDim;
+                            }
                         }
-                    }
-                    canvas.width = w;
-                    canvas.height = h;
-                    const ctx = canvas.getContext('2d');
-                    ctx.drawImage(img, 0, 0, w, h);
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        // Beri latar putih agar PNG transparan tetap tajam saat dikonversi
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(0, 0, w, h);
+                        ctx.drawImage(img, 0, 0, w, h);
 
-                    const outputType = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
-                    const compressedDataUrl = canvas.toDataURL(outputType, 0.78);
+                        // Kompresi adaptif agar ukuran per gambar ringan (< 120 KB)
+                        let quality = 0.72;
+                        let compressedDataUrl = canvas.toDataURL('image/jpeg', quality);
+                        while (compressedDataUrl.length > 160000 && quality > 0.35) {
+                            quality -= 0.12;
+                            compressedDataUrl = canvas.toDataURL('image/jpeg', quality);
+                        }
 
-                    if (questionPackages[pkgKey] && questionPackages[pkgKey].questions[qIdx]) {
+                        if (!questionPackages[pkgKey] || !questionPackages[pkgKey].questions[qIdx]) {
+                            showToast("Paket soal tidak ditemukan. Klik Simpan & Terbitkan terlebih dahulu.", "warning");
+                            inputEl.value = '';
+                            return;
+                        }
+
+                        const prevImage = questionPackages[pkgKey].questions[qIdx].imageUrl || '';
                         questionPackages[pkgKey].questions[qIdx].imageUrl = compressedDataUrl;
                         renderTeacherPreview();
-                        await pushRoomConfigToCloud();
-                        showToast(`Gambar soal No. ${qIdx + 1} tersimpan.`, "success");
+
+                        const savedOk = await pushRoomConfigToCloud();
+                        if (savedOk) {
+                            showToast(`Gambar soal No. ${qIdx + 1} berhasil diunggah & disimpan.`, "success");
+                        } else {
+                            // Kembalikan gambar sebelumnya jika melebihi batas kapasitas
+                            questionPackages[pkgKey].questions[qIdx].imageUrl = prevImage;
+                            renderTeacherPreview();
+                        }
+                    } catch (procErr) {
+                        console.error("Error memproses gambar:", procErr);
+                        showToast("Terjadi kesalahan saat memproses gambar.", "danger");
+                    } finally {
+                        inputEl.value = '';
                     }
                 };
                 img.src = e.target.result;
@@ -1685,7 +1755,6 @@ ANSWER: A`;
 
             countSpan.textContent = pkg.questions.length;
             badge.textContent = `${pkg.name} • ${pkg.subject}`;
-            const escapedKey = selectedPreviewPackageKey.replace(/'/g, "\\'");
 
             container.innerHTML = pkg.questions.map((q, idx) => {
                 const optsHtml = Object.entries(q.options).map(([key, val]) => {
@@ -1698,7 +1767,7 @@ ANSWER: A`;
                 const imgPreviewHtml = q.imageUrl
                     ? `<div class="my-2.5 relative inline-block">
                            <img src="${q.imageUrl}" alt="Gambar Soal ${idx + 1}" class="max-h-40 rounded-xl border border-slate-200 object-contain bg-white">
-                           <button type="button" onclick="removeQuestionImage('${escapedKey}', ${idx})" class="mt-1.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-50 text-red-700 hover:bg-red-100 text-[11px] font-semibold transition">
+                           <button type="button" data-action="remove-img" data-idx="${idx}" class="mt-1.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-50 text-red-700 hover:bg-red-100 text-[11px] font-semibold transition">
                                <i class="fas fa-trash-alt text-[10px]"></i> Hapus Gambar
                            </button>
                        </div>`
@@ -1713,7 +1782,7 @@ ANSWER: A`;
                             <label class="shrink-0 cursor-pointer inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-emerald-400 text-[11px] font-semibold text-slate-700 transition">
                                 <i class="fas fa-image text-emerald-600"></i>
                                 <span>${q.imageUrl ? 'Ganti Gambar' : '+ Gambar'}</span>
-                                <input type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" class="hidden" onchange="handleQuestionImageUpload(event, '${escapedKey}', ${idx})">
+                                <input type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" data-qidx="${idx}" class="q-image-file-input hidden">
                             </label>
                         </div>
                         ${imgPreviewHtml}
@@ -1721,6 +1790,21 @@ ANSWER: A`;
                     </div>
                 `;
             }).join('');
+
+            // Pasang event listener secara langsung agar aman dari karakter kutip/spasi pada nama paket
+            container.querySelectorAll('.q-image-file-input').forEach(input => {
+                input.addEventListener('change', (ev) => {
+                    const qIdx = parseInt(ev.target.getAttribute('data-qidx'), 10);
+                    handleQuestionImageUpload(ev, selectedPreviewPackageKey, qIdx);
+                });
+            });
+
+            container.querySelectorAll('[data-action="remove-img"]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const qIdx = parseInt(btn.getAttribute('data-idx'), 10);
+                    removeQuestionImage(selectedPreviewPackageKey, qIdx);
+                });
+            });
 
             if (window.MathJax) MathJax.typesetPromise([container]);
         }
@@ -2371,6 +2455,19 @@ ANSWER: A`;
             // Jika tidak ada filter kelas spesifik, gunakan semua paket yang tersedia di ruang tersebut
             if (eligiblePackages.length === 0) {
                 eligiblePackages = allPkgList.filter(pkg => pkg.questions && pkg.questions.length > 0);
+            }
+
+            // Fallback otomatis jika dijalankan di mode lokal / pratinjau tanpa mengunggah paket dulu
+            if (eligiblePackages.length === 0 && !isCloudReady) {
+                const defaultParsed = parseAikenQuestionsList(SAMPLE_AIKEN_TXT);
+                if (defaultParsed.length > 0) {
+                    eligiblePackages = [{
+                        name: 'Paket Contoh',
+                        subject: 'Matematika (Umum)',
+                        targetClasses: [sClass],
+                        questions: defaultParsed
+                    }];
+                }
             }
 
             if (eligiblePackages.length === 0) {

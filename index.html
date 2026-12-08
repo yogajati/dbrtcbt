@@ -764,6 +764,7 @@
     const VALID_CHOICES = ["A", "B", "C"];
     const PROGRESS_CHANNEL_NAME = "cbt_game_of_choice_progress_v1";
     const PROGRESS_STORAGE_KEY = "cbt_game_of_choice_live_submissions_v1";
+    const REALTIME_COLLECTION_NAME = "cbt_game_of_choice_rekap";
 
     const state = {
       role: null,
@@ -782,14 +783,175 @@
       },
       submissions: [],
       categoryChart: null,
-      scoresChart: null
+      scoresChart: null,
+      realtimeReady: false,
+      realtimeUserId: null
     };
 
     let progressChannel = null;
+    let firestoreDb = null;
+    let firestoreAuth = null;
+    let realtimeAppId = "default-app-id";
+    let unsubscribeRealtimeRekap = null;
+    let lastRealtimeWriteAt = 0;
+
+    function getRealtimeCollectionRef() {
+      if (!firestoreDb || !state.realtimeUserId) return null;
+      return window.__firestoreOps.collection(
+        firestoreDb,
+        "artifacts",
+        realtimeAppId,
+        "public",
+        "data",
+        REALTIME_COLLECTION_NAME
+      );
+    }
+
+    function getRealtimeDocRef(docId) {
+      if (!firestoreDb || !state.realtimeUserId || !docId) return null;
+      return window.__firestoreOps.doc(
+        firestoreDb,
+        "artifacts",
+        realtimeAppId,
+        "public",
+        "data",
+        REALTIME_COLLECTION_NAME,
+        String(docId)
+      );
+    }
+
+    function mergeSubmissionsList(incomingList) {
+      if (!Array.isArray(incomingList)) return;
+      const map = new Map();
+      incomingList.forEach((item) => {
+        if (!item || !item.id) return;
+        const existing = map.get(item.id);
+        const itemTs = Number(item.updatedTimestamp) || 0;
+        const existingTs = existing ? (Number(existing.updatedTimestamp) || 0) : -1;
+        if (!existing || itemTs >= existingTs) {
+          map.set(item.id, item);
+        }
+      });
+
+      state.submissions = Array.from(map.values()).sort(
+        (a, b) => (Number(b.updatedTimestamp) || 0) - (Number(a.updatedTimestamp) || 0)
+      );
+      persistSubmissionsMirror(state.submissions);
+    }
+
+    async function pushSubmissionToRealtime(record) {
+      if (!record || !record.id) return;
+      lastRealtimeWriteAt = Date.now();
+      const colRef = getRealtimeCollectionRef();
+      if (!colRef || !state.realtimeReady) return;
+      try {
+        const docRef = getRealtimeDocRef(record.id);
+        await window.__firestoreOps.setDoc(docRef, {
+          ...record,
+          updatedTimestamp: Number(record.updatedTimestamp) || Date.now()
+        });
+      } catch (err) {
+        // Fallback sinkronisasi lokal/BroadcastChannel tetap aktif jika koneksi tertunda
+      }
+    }
+
+    async function clearAllRealtimeSubmissions() {
+      const colRef = getRealtimeCollectionRef();
+      if (!colRef || !state.realtimeReady) return;
+      try {
+        const snap = await window.__firestoreOps.getDocs(colRef);
+        const deletions = [];
+        snap.forEach((docSnap) => {
+          deletions.push(window.__firestoreOps.deleteDoc(docSnap.ref));
+        });
+        await Promise.all(deletions);
+      } catch (err) {
+        // Abaikan bila gagal menghapus cloud
+      }
+    }
+
+    function startRealtimeRekapListener() {
+      const colRef = getRealtimeCollectionRef();
+      if (!colRef || !state.realtimeReady) return;
+      if (typeof unsubscribeRealtimeRekap === "function") {
+        unsubscribeRealtimeRekap();
+        unsubscribeRealtimeRekap = null;
+      }
+
+      unsubscribeRealtimeRekap = window.__firestoreOps.onSnapshot(
+        colRef,
+        (snapshot) => {
+          if (Date.now() - lastRealtimeWriteAt < 250 && snapshot.metadata && snapshot.metadata.hasPendingWrites) {
+            return;
+          }
+          const docsList = [];
+          snapshot.forEach((docSnap) => {
+            const data = docSnap.data();
+            if (data && data.id) {
+              docsList.push(data);
+            }
+          });
+          mergeSubmissionsList(docsList);
+          if (state.activeNav === "teacher") {
+            renderTeacherPanel();
+          }
+        },
+        () => {
+          // Listener gagal; BroadcastChannel dan storage mirror tetap berjalan
+        }
+      );
+    }
+
+    async function initRealtimeCloudSync() {
+      try {
+        if (typeof window.__firebaseConfig === "undefined" || !window.__firebaseConfig) {
+          return;
+        }
+        const {
+          initializeApp,
+          getAuth,
+          signInAnonymously,
+          signInWithCustomToken,
+          getFirestore
+        } = window.__firebaseOps || {};
+
+        if (!initializeApp || !getAuth || !getFirestore) return;
+
+        realtimeAppId = typeof window.__appId !== "undefined" && window.__appId
+          ? String(window.__appId)
+          : "default-app-id";
+
+        const app = initializeApp(window.__firebaseConfig);
+        firestoreAuth = getAuth(app);
+        firestoreDb = getFirestore(app);
+
+        if (typeof window.__initialAuthToken !== "undefined" && window.__initialAuthToken && signInWithCustomToken) {
+          await signInWithCustomToken(firestoreAuth, window.__initialAuthToken);
+        } else if (signInAnonymously) {
+          await signInAnonymously(firestoreAuth);
+        }
+
+        const uid = firestoreAuth.currentUser ? firestoreAuth.currentUser.uid : null;
+        if (!uid) return;
+
+        state.realtimeUserId = uid;
+        state.realtimeReady = true;
+        startRealtimeRekapListener();
+
+        // Sinkronkan data yang sudah ada di memori/lokal ke koleksi real-time
+        if (state.submissions.length > 0) {
+          for (const rec of state.submissions) {
+            await pushSubmissionToRealtime(rec);
+          }
+        }
+      } catch (err) {
+        state.realtimeReady = false;
+      }
+    }
 
     /**
      * Sinkronisasi progres siswa secara langsung ke portal guru di tab/jendela lain
-     * menggunakan BroadcastChannel dan storage event lintas browser (Chrome, Firefox, Edge, Brave, DuckDuckGo, dll).
+     * menggunakan BroadcastChannel, storage event, serta sinkronisasi real-time lintas perangkat.
      */
     function persistSubmissionsMirror(list) {
       try {
@@ -818,6 +980,7 @@
         } catch (err) {
           // Abaikan bila dibatasi
         }
+        clearAllRealtimeSubmissions();
       } else {
         persistSubmissionsMirror(safeList);
       }
@@ -838,7 +1001,7 @@
     function initCrossTabProgressSync() {
       const cached = readSubmissionsMirror();
       if (cached && cached.length > 0 && state.submissions.length === 0) {
-        state.submissions = cached;
+        mergeSubmissionsList(cached);
       }
 
       if (typeof window.BroadcastChannel !== "undefined") {
@@ -849,11 +1012,12 @@
             if (!payload) return;
             if (payload.type === "CLEAR_ALL") {
               state.submissions = [];
+              persistSubmissionsMirror([]);
               if (state.activeNav === "teacher") {
                 renderTeacherPanel();
               }
             } else if (payload.type === "SYNC_SUBMISSIONS" && Array.isArray(payload.submissions)) {
-              state.submissions = payload.submissions;
+              mergeSubmissionsList(payload.submissions);
               if (state.activeNav === "teacher") {
                 renderTeacherPanel();
               }
@@ -872,7 +1036,7 @@
           try {
             const parsed = JSON.parse(e.newValue);
             if (Array.isArray(parsed)) {
-              state.submissions = parsed;
+              mergeSubmissionsList(parsed);
             }
           } catch (err) {
             // Abaikan JSON tidak valid
@@ -1060,6 +1224,7 @@
             Math.round((activeQuestionNumber / QUESTIONS.length) * 100)
           );
 
+      const nowTs = Date.now();
       const record = {
         id: state.currentStudent.id,
         name,
@@ -1075,7 +1240,8 @@
         grandTotal: score.grandTotal,
         answeredCount: score.answeredCount,
         profile: score.profile,
-        updatedAt: new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })
+        updatedTimestamp: nowTs,
+        updatedAt: new Date(nowTs).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })
       };
 
       const existingIdx = state.submissions.findIndex((s) => s.id === record.id);
@@ -1086,6 +1252,7 @@
       }
 
       broadcastSubmissionsSync(state.submissions, false);
+      pushSubmissionToRealtime(record);
       return record;
     }
 
@@ -1570,8 +1737,9 @@
         const s = calculateStudentScore(preset);
         const isDone = preset.status === "Selesai";
         const pct = isDone ? 100 : Math.round((preset.currentQuestionNumber / QUESTIONS.length) * 100);
+        const sampleTs = Date.now() + idx;
         return {
-          id: `SAMPLE-${idx + 1}-${Date.now()}`,
+          id: `SAMPLE-${idx + 1}-${sampleTs}`,
           name: preset.name,
           studentClass: preset.studentClass,
           absent: preset.absent,
@@ -1585,12 +1753,14 @@
           grandTotal: s.grandTotal,
           answeredCount: s.answeredCount,
           profile: s.profile,
+          updatedTimestamp: sampleTs,
           updatedAt: "Contoh"
         };
       });
 
       state.submissions = [...sampleRecords, ...state.submissions];
       broadcastSubmissionsSync(state.submissions, false);
+      sampleRecords.forEach((rec) => pushSubmissionToRealtime(rec));
       renderTeacherPanel();
       showToast("Data contoh siswa dimuat ke Panel Guru.", "success");
     }
@@ -1798,10 +1968,45 @@
         bindEvents();
         updateTimerUI();
         renderAll();
+        initRealtimeCloudSync();
       } catch (err) {
         showToast("Gagal memuat aplikasi: " + err.message, "error");
       }
     });
+  </script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      deleteDoc,
+      onSnapshot,
+      collection,
+      getDocs
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    window.__appId = typeof __app_id !== "undefined" ? __app_id : "default-app-id";
+    window.__firebaseConfig = typeof __firebase_config !== "undefined" ? JSON.parse(__firebase_config) : null;
+    window.__initialAuthToken = typeof __initial_auth_token !== "undefined" ? __initial_auth_token : null;
+    window.__firestoreOps = {
+      initializeApp,
+      getAuth,
+      signInAnonymously,
+      signInWithCustomToken,
+      getFirestore,
+      doc,
+      setDoc,
+      deleteDoc,
+      onSnapshot,
+      collection,
+      getDocs
+    };
+
+    if (typeof initRealtimeCloudSync === "function") {
+      initRealtimeCloudSync();
+    }
   </script>
 </body>
 </html>

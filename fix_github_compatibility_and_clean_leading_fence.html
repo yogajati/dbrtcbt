@@ -1,0 +1,2094 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CBT Game of Choice</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    html, body {
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      min-height: 100dvh;
+      width: 100%;
+    }
+    /* Custom scrollbar untuk panel navigasi soal CBT */
+    .cbt-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .cbt-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .cbt-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.45);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-[100dvh] w-full bg-slate-50 text-slate-900 antialiased selection:bg-indigo-500 selection:text-white">
+  <!-- Toast / Message Box pengganti alert() -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Aplikasi Utama -->
+  <div id="app" class="min-h-[100dvh] w-full flex flex-col overflow-x-hidden">
+    <!-- Top Header / CBT Status Bar -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+      <div class="w-full max-w-none px-3 sm:px-6 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+        <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-extrabold text-sm sm:text-lg shadow-md shadow-indigo-600/20 shrink-0">
+            CBT
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-sm sm:text-lg font-bold tracking-tight leading-snug truncate">
+              Game of Choice
+            </h1>
+            <p id="header-subtitle" class="text-[11px] sm:text-xs text-slate-500 leading-tight truncate">
+              CBT Individu • 20 Soal • 3 Menit/Soal
+            </p>
+          </div>
+        </div>
+
+        <!-- Navigasi Mode Utama -->
+        <nav id="main-nav" class="hidden"></nav>
+
+        <!-- Status Timer & Keluar -->
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div id="global-timer-badge" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 font-mono text-xs sm:text-sm font-bold">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span id="header-timer-text">03:00</span>
+          </div>
+          <button type="button" id="logout-btn" class="hidden px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-bold transition">
+            Keluar
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="flex-1 w-full max-w-none px-3 sm:px-6 py-4 sm:py-6 flex flex-col">
+      <!-- ==================== HALAMAN LOGIN (SISWA & GURU) ==================== -->
+      <section id="view-login" class="w-full max-w-4xl mx-auto my-auto space-y-4 sm:space-y-6">
+        <div class="rounded-2xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-purple-800 text-white p-5 sm:p-8 shadow-lg space-y-2">
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/15 backdrop-blur">
+            PORTAL MASUK • SISTEM CBT GAME OF CHOICE
+          </span>
+          <h2 class="text-xl sm:text-3xl font-extrabold tracking-tight leading-snug">
+            Silakan Login untuk Melanjutkan
+          </h2>
+          <p class="text-xs sm:text-base text-indigo-100 leading-relaxed">
+            Masuk sebagai <strong>Siswa</strong> untuk mengerjakan 20 soal (durasi 3 menit/soal) dan melihat kategori hasil di bagian akhir, atau masuk sebagai <strong>Guru</strong> untuk memantau progres pengerjaan, skor siswa, dan grafik.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+          <!-- Form Login Siswa -->
+          <form id="student-login-form" class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-6 shadow-sm space-y-3.5 sm:space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-base sm:text-lg font-extrabold text-indigo-600">Login Siswa</h3>
+              <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700">
+                20 Soal • 3m/Soal
+              </span>
+            </div>
+            <div>
+              <label for="student-name-input" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                Nama Lengkap Siswa *
+              </label>
+              <input id="student-name-input" type="text" required placeholder="Contoh: Raka Pratama" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm sm:text-base font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="student-class-input" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                  Kelas *
+                </label>
+                <input id="student-class-input" type="text" required placeholder="VIII-A" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm sm:text-base font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label for="student-absent-input" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                  No. Absen *
+                </label>
+                <input id="student-absent-input" type="text" required placeholder="14" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm sm:text-base font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+            </div>
+            <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md transition">
+              Masuk &amp; Mulai Ujian CBT →
+            </button>
+          </form>
+
+          <!-- Form Login Guru -->
+          <form id="teacher-login-form" class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-6 shadow-sm space-y-3.5 sm:space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-base sm:text-lg font-extrabold text-emerald-600">Login Guru</h3>
+              <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">
+                Progres &amp; Grafik
+              </span>
+            </div>
+            <div>
+              <label for="teacher-username-input" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                Username Guru *
+              </label>
+              <input id="teacher-username-input" type="text" required placeholder="" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm sm:text-base font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label for="teacher-password-input" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                Kode Akses / Password *
+              </label>
+              <input id="teacher-password-input" type="password" required placeholder="" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm sm:text-base font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md transition">
+              Masuk ke Panel Guru →
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- ==================== HALAMAN 2: MODE UJIAN CBT INDIVIDU ==================== -->
+      <section id="view-cbt" class="hidden w-full flex-1 space-y-4 sm:space-y-5">
+        <!-- Bar Informasi Ujian CBT -->
+        <div class="rounded-2xl bg-white border border-slate-200 p-3.5 sm:p-4 shadow-sm flex items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1 min-w-0">
+            <div class="min-w-0">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 block">
+                Peserta Individu
+              </span>
+              <span id="cbt-student-identity" class="text-xs sm:text-sm font-bold truncate block">Siswa Peserta</span>
+            </div>
+            <div class="h-7 w-px bg-slate-200 hidden sm:block"></div>
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
+                Progress Jawaban
+              </span>
+              <span id="cbt-progress-label" class="text-xs sm:text-sm font-bold">0 / 20 Soal Terjawab</span>
+            </div>
+          </div>
+
+          <!-- Timer 3 Menit (Tanpa Pengaturan atau Jeda Timer) -->
+          <div id="cbt-timer-box" class="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 font-mono text-sm sm:text-base font-extrabold shrink-0">
+            <span>⏱</span>
+            <span id="cbt-timer-display">03:00</span>
+          </div>
+        </div>
+
+        <!-- Layout Dua Kolom ala CBT: Lembar Soal (Kiri) + Navigasi Nomor Soal (Kanan) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start">
+          <!-- Kolom Soal & Pilihan A/B/C -->
+          <div class="lg:col-span-8 space-y-4 sm:space-y-5">
+            <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-7 shadow-sm space-y-4 sm:space-y-6">
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-3 sm:pb-4 border-b border-slate-200">
+                <div class="flex items-center gap-2">
+                  <span id="q-number-badge" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white font-extrabold text-xs sm:text-sm">
+                    SOAL NO. 1
+                  </span>
+                  <span id="q-theme-tag" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[11px] sm:text-xs font-semibold">
+                    Situasi Kehidupan
+                  </span>
+                </div>
+              </div>
+
+              <!-- Narasi Soal Dilematis -->
+              <div id="q-narration" class="text-[15px] sm:text-base leading-relaxed font-medium text-slate-800 bg-slate-50/80 border border-slate-200/80 rounded-2xl p-3.5 sm:p-5"></div>
+
+              <!-- Opsi Jawaban A, B & C -->
+              <div id="q-options-container" class="space-y-3"></div>
+
+              <!-- Tombol Navigasi Bawah Soal -->
+              <div class="pt-3 sm:pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+                <button type="button" id="prev-q-btn" class="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-100 font-semibold text-xs sm:text-sm transition disabled:opacity-40 disabled:pointer-events-none">
+                  ← Soal Sebelumnya
+                </button>
+                <div class="flex items-center gap-2 w-full sm:w-auto">
+                  <button type="button" id="clear-q-btn" class="flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+                    Kosongkan
+                  </button>
+                  <button type="button" id="next-q-btn" class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm shadow-sm transition">
+                    Soal Berikutnya →
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panel Samping CBT: Navigasi Nomor Soal (Tanpa Skor Berjalan) -->
+          <div class="lg:col-span-4 space-y-4 sm:space-y-5">
+            <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 class="font-bold text-sm sm:text-base">Navigasi 20 Soal CBT</h3>
+                <span class="text-xs text-slate-500">Ketuk nomor</span>
+              </div>
+
+              <div id="cbt-number-grid" class="grid grid-cols-5 sm:grid-cols-10 lg:grid-cols-5 gap-2"></div>
+
+              <div class="pt-3 border-t border-slate-200 grid grid-cols-3 gap-2 text-[11px] font-medium text-slate-600">
+                <div class="flex items-center gap-1.5">
+                  <span class="w-3.5 h-3.5 rounded bg-emerald-500 inline-block shrink-0"></span>
+                  <span>Terjawab</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="w-3.5 h-3.5 rounded ring-2 ring-indigo-600 bg-slate-100 inline-block shrink-0"></span>
+                  <span>Aktif</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="w-3.5 h-3.5 rounded bg-slate-200 inline-block shrink-0"></span>
+                  <span>Kosong</span>
+                </div>
+              </div>
+
+              <button type="button" id="finish-cbt-btn" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md transition">
+                Selesai &amp; Lihat Hasil Kategori
+              </button>
+            </div>
+
+            <div class="rounded-2xl bg-indigo-50/70 border border-indigo-200/80 p-3.5 sm:p-4 text-xs text-indigo-950 space-y-1">
+              <p class="font-bold">Mode Fokus Individu</p>
+              <p class="leading-relaxed">
+                Skor dan dampak poin disembunyikan selama pengerjaan agar kamu memilih sesuai kondisi nyata. Hasil kategorimu muncul setelah menyelesaikan ujian.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== HALAMAN 3: HASIL KATEGORI SISWA (BAGIAN AKHIR) ==================== -->
+      <section id="view-results" class="hidden w-full flex-1 flex flex-col space-y-5 sm:space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 class="text-lg sm:text-2xl font-extrabold tracking-tight">Kategori Hasil</h2>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="new-student-btn" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+              Selesai &amp; Kembali ke Login
+            </button>
+          </div>
+        </div>
+
+        <!-- Kartu Hasil Kategori Utama Siswa (Hanya Nama Kategori & Visualisasi) -->
+        <div id="student-category-card" class="flex-1 rounded-2xl bg-white border border-slate-200 p-6 sm:p-12 shadow-sm flex flex-col items-center justify-center text-center min-h-[260px]"></div>
+      </section>
+
+      <!-- ==================== HALAMAN 4: PANEL GURU (PROGRES, SKOR KESELURUHAN & GRAFIK) ==================== -->
+      <section id="view-teacher" class="hidden w-full flex-1 space-y-5 sm:space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
+          <div>
+            <h2 class="text-lg sm:text-2xl font-extrabold tracking-tight">Panel Guru — Progres Pengerjaan, Skor &amp; Grafik Kelas</h2>
+            <p class="text-xs sm:text-sm text-slate-500">
+              Pantau progres pengerjaan siswa sejak mulai ujian, keseluruhan skor individu (Akademis, Sosial, Mental, Total), serta distribusi kategori dan grafik aspek.
+            </p>
+          </div>
+          <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
+            <button type="button" id="add-sample-students-btn" class="px-3 py-2.5 rounded-xl border border-indigo-300 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs sm:text-sm font-bold transition">
+              + Muat Contoh Siswa
+            </button>
+            <button type="button" id="export-csv-btn" class="px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+              Unduh Rekap CSV
+            </button>
+            <button type="button" id="clear-teacher-data-btn" class="col-span-2 sm:col-auto px-3.5 py-2.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs sm:text-sm font-bold transition">
+              Hapus Semua Data
+            </button>
+          </div>
+        </div>
+
+        <!-- Ringkasan Statistik Kelas -->
+        <div id="teacher-summary-stats" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"></div>
+
+        <!-- Area Grafik Guru -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
+          <div class="lg:col-span-5 rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm space-y-2.5 sm:space-y-3">
+            <h3 class="font-bold text-sm sm:text-base">Grafik Distribusi Kategori Siswa</h3>
+            <p class="text-xs text-slate-500">Jumlah siswa per kategori profil hasil 20 soal.</p>
+            <div class="h-56 sm:h-64 relative">
+              <canvas id="chart-category-dist"></canvas>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm space-y-2.5 sm:space-y-3">
+            <h3 class="font-bold text-sm sm:text-base">Grafik Perbandingan Skor Individu &amp; Rata-Rata Aspek</h3>
+            <p class="text-xs text-slate-500">Skor Akademis, Sosial, dan Mental tiap siswa yang tercatat.</p>
+            <div class="h-56 sm:h-64 relative">
+              <canvas id="chart-student-scores"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabel Progres & Keseluruhan Skor Siswa -->
+        <div class="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-3.5 sm:p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <h3 class="font-bold text-sm sm:text-lg">Tabel Progres &amp; Keseluruhan Skor Siswa</h3>
+              <span id="teacher-count-badge" class="text-xs font-semibold px-3 py-1 rounded-full bg-slate-100 text-slate-600">
+                0 Peserta
+              </span>
+            </div>
+            <div class="flex items-center gap-2">
+              <label for="teacher-category-filter" class="text-xs font-bold text-slate-600 shrink-0">
+                Filter Kategori:
+              </label>
+              <select id="teacher-category-filter" aria-label="Filter Kategori Siswa" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="ALL">Semua Kategori</option>
+                <option value="CAT_1">The Balanced Leaders</option>
+                <option value="CAT_2">The Safe Players</option>
+                <option value="CAT_3A">The Social Victim</option>
+                <option value="CAT_3B">The Burnout Zombie</option>
+              </select>
+            </div>
+          </div>
+          <div class="overflow-x-auto cbt-scroll">
+            <table class="w-full text-left border-collapse min-w-[920px]">
+              <thead>
+                <tr class="bg-slate-100 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-600">
+                  <th class="py-3 px-3.5 sm:px-4">No</th>
+                  <th class="py-3 px-3.5 sm:px-4">Nama Siswa</th>
+                  <th class="py-3 px-3.5 sm:px-4">Kelas / Absen</th>
+                  <th class="py-3 px-3.5 sm:px-4">Status &amp; Progres</th>
+                  <th class="py-3 px-3.5 sm:px-4 text-center">Dijawab</th>
+                  <th class="py-3 px-3.5 sm:px-4 text-center">Akademis</th>
+                  <th class="py-3 px-3.5 sm:px-4 text-center">Sosial</th>
+                  <th class="py-3 px-3.5 sm:px-4 text-center">Mental</th>
+                  <th class="py-3 px-3.5 sm:px-4 text-center">Total Skor</th>
+                  <th class="py-3 px-3.5 sm:px-4">Kategori</th>
+                </tr>
+              </thead>
+              <tbody id="teacher-scoreboard-tbody" class="divide-y divide-slate-200 text-xs sm:text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * DATA PERTANYAAN GAME OF CHOICE (20 SOAL DILEMATIS KONTEKS KELAS 8 SMP 2026)
+     * Penskoran per soal (Skor awal tiap aspek: 50; 20 soal):
+     * - Opsi A, B, dan C masing-masing memiliki konsekuensi dilematis nyata
+     *   pada aspek Akademis, Sosial, dan Mental.
+     * - Rentang tiap aspek setelah 20 soal: sekitar 10 hingga 120.
+     * - Rentang Grand Total (Akademis + Sosial + Mental): sekitar 100 hingga 270.
+     *
+     * Batas Kategori Hasil:
+     * 1. The Balanced Leaders: grandTotal >= 175 DAN selisih aspek tertinggi-terendah <= 28
+     * 2. The Social Victim: (sosial - akademis) >= 25 DAN sosial >= mental
+     * 3. The Burnout Zombie: (akademis - mental) >= 25 DAN (akademis - sosial) >= 20
+     * 4. The Safe Players: kondisi lain (pola kompromi/aman dengan selisih di luar batas di atas)
+     * =========================================================================
+     */
+    const QUESTIONS = [
+      {
+        id: 1,
+        theme: "Asesmen Sumatif vs Teman Tertekan",
+        text: "Besok pagi ada asesmen sumatif Matematika yang menentukan nilai rapor semester genap kelas 8. Malam ini sahabat dekatmu mengirim pesan suara sambil menangis karena pertengkaran besar di rumah dan meminta ditemani ngobrol lewat panggilan suara. Jika kamu menemaninya hingga larut, kamu kehilangan waktu belajar; jika kamu menolak, sahabatmu merasa sendirian saat sedang rapuh.",
+        options: {
+          A: {
+            label: "Menghubungi dan menemaninya bicara cukup lama agar perasaannya lega malam ini, meski persiapan materi asesmen besok pagi jadi kurang matang.",
+            delta: { akademis: -10, sosial: +12, mental: +4 }
+          },
+          B: {
+            label: "Menolak panggilan suara dengan jujur demi fokus mengulang materi asesmen besok, meski sahabatmu kecewa dan menganggapmu kurang peduli.",
+            delta: { akademis: +12, sosial: -10, mental: -4 }
+          },
+          C: {
+            label: "Membagi waktu secara tegas: menemani ngobrol 25 menit lalu berpamitan untuk belajar, sehingga kedua sisi sama-sama tidak terpenuhi maksimal.",
+            delta: { akademis: +3, sosial: +3, mental: +2 }
+          }
+        }
+      },
+      {
+        id: 2,
+        theme: "Integritas Ujian vs Solidaritas Teman Sebangku",
+        text: "Saat ujian berlangsung, teman sebangkumu yang belakangan sering begadang mengerjakan tugas proyek panik karena lupa rumus dan menyodorkan catatan kecil di bawah meja. Pengawas ruang sedang memeriksa barisan belakang. Jika kamu membiarkan atau membantu menutupi, integritas ujian terlanggar; jika kamu menolak tegas, hubungan pertemanan dekatmu bisa retak.",
+        options: {
+          A: {
+            label: "Menghalangi pandangan pengawas sejenak agar temanmu sempat melihat catatan dan terhindar dari nilai nol, meski hati nuranimu merasa tidak tenang.",
+            delta: { akademis: -8, sosial: +10, mental: -8 }
+          },
+          B: {
+            label: "Menolak keras dan menggeser posisi duduk agar tidak terlibat kecurangan, meski teman sebangkumu marah dan mendiamkanmu setelah ujian.",
+            delta: { akademis: +10, sosial: -12, mental: -2 }
+          },
+          C: {
+            label: "Menolak menyalin atau menutupi catatan, lalu menawarkan diri mengajari ulang materinya setelah jam ujian selesai.",
+            delta: { akademis: +5, sosial: -2, mental: +4 }
+          }
+        }
+      },
+      {
+        id: 3,
+        theme: "Pemulihan Kelelahan vs Deadline Proyek Kelas",
+        text: "Setelah mengikuti kegiatan ekstrakurikuler dan lomba antarkelas sepanjang pekan di tahun 2026, kepalamu terasa berat dan sangat mengantuk pada Sabtu sore. Kelompok proyek IPS mendesakmu ikut rapat daring dua jam untuk merampungkan slide presentasi yang dikumpulkan Senin. Jika absen, teman sekelompokmu merasa terbebani; jika dipaksakan, tubuhmu makin kelelahan.",
+        options: {
+          A: {
+            label: "Mematikan notifikasi gawai dan tidur pemulihan hingga malam agar kondisi fisik dan mental pulih, meski bagian presentasimu belum selesai.",
+            delta: { akademis: -12, sosial: -8, mental: +12 }
+          },
+          B: {
+            label: "Memaksakan ikut rapat penuh meski kepala pusing dan mata mengantuk agar tugas kelompok selesai dan teman-teman tidak kesal.",
+            delta: { akademis: +10, sosial: +6, mental: -12 }
+          },
+          C: {
+            label: "Ikut 30 menit pertama untuk menyepakati pembagian slide lalu beristirahat dan menyelesaikannya di Minggu pagi.",
+            delta: { akademis: +4, sosial: +2, mental: +3 }
+          }
+        }
+      },
+      {
+        id: 4,
+        theme: "Kunci Jawaban Grup Kelas vs Kejujuran Akademik",
+        text: "Menjelang kuis daring berbasis Chromebook di sekolah, seseorang mengirim tangkapan layar kunci jawaban ke grup obrolan kelas. Sebagian besar teman langsung menyalinnya agar nilai rata-rata kelas tinggi. Jika kamu ikut menggunakan, kamu mendapat nilai mudah; jika kamu tidak ikut, nilaimu berisiko paling rendah di antara teman-temanmu.",
+        options: {
+          A: {
+            label: "Ikut menggunakan kunci jawaban tersebut agar nilai tidak tertinggal dan tetap kompak dengan alur kelas, meski merasa bergantung pada jalan pintas.",
+            delta: { akademis: -6, sosial: +10, mental: -8 }
+          },
+          B: {
+            label: "Menutup grup obrolan dan mengerjakan seluruh soal dengan kemampuan sendiri, meski nilai akhir yang muncul jauh di bawah teman-teman.",
+            delta: { akademis: +8, sosial: -10, mental: +6 }
+          },
+          C: {
+            label: "Mengerjakan sendiri dahulu lalu mengecek konsep yang membingungkan setelah kuis usai tanpa menyalin jawaban siap pakai.",
+            delta: { akademis: +6, sosial: -3, mental: +4 }
+          }
+        }
+      },
+      {
+        id: 5,
+        theme: "Teguran Guru vs Martabat & Suasana Kelas",
+        text: "Guru mata pelajaran keliru mengira kelompokmu tidak mengumpulkan berkas diskusi, padahal berkas tersebut terselip di map lain di meja guru. Beliau menegur keras di depan kelas dengan nada tinggi yang membuatmu malu. Jika kamu menyanggah langsung, suasana tegang dan berisiko dinilai kurang sopan; jika diam saja, namamu terlanjur tercatat kurang bertanggung jawab.",
+        options: {
+          A: {
+            label: "Diam menunduk menerima teguran di depan kelas agar suasana tidak memanas dan terhindar dari konflik terbuka dengan guru.",
+            delta: { akademis: -4, sosial: +4, mental: -10 }
+          },
+          B: {
+            label: "Menyela secara lugas di depan kelas untuk menjelaskan posisi berkas dan meminta pengecekan ulang, meski berisiko dianggap menantang.",
+            delta: { akademis: +8, sosial: -8, mental: +4 }
+          },
+          C: {
+            label: "Menahan diri saat di kelas lalu menemui guru secara sopan setelah jam pelajaran berakhir sambil menunjukkan bukti catatan.",
+            delta: { akademis: +7, sosial: +2, mental: +5 }
+          }
+        }
+      },
+      {
+        id: 6,
+        theme: "Latihan Tim Tanding vs Jam Remedial Wajib",
+        text: "Besok tim futsal/basket/tari kelas 8 akan bertanding pada ajang persahabatan antarsekolah. Sore ini jadwal latihan terakhir, tetapi wali kelas mewajibkanmu mengikuti kelas remedial IPA karena nilai ulanganmu di bawah KKM. Jika kamu ikut remedial, tim kehilangan pemain inti menjelang tanding; jika ikut latihan, remedialmu tertunda.",
+        options: {
+          A: {
+            label: "Tetap ikut latihan bersama tim hingga selesai demi menjaga kekompakan tanding besok, meski harus menerima teguran wali kelas.",
+            delta: { akademis: -12, sosial: +12, mental: -6 }
+          },
+          B: {
+            label: "Masuk kelas remedial penuh untuk mengejar ketuntasan nilai akademis, meski tim harus bermain tanpa formasi lengkap besok.",
+            delta: { akademis: +12, sosial: -10, mental: -3 }
+          },
+          C: {
+            label: "Melapor ke wali kelas untuk meminta izin mengikuti remedial di jadwal pengganti dan tetap memberi tahu pelatih soal batas tenagamu.",
+            delta: { akademis: +5, sosial: +4, mental: +3 }
+          }
+        }
+      },
+      {
+        id: 7,
+        theme: "Kelompok Solid vs Teman Baru yang Kesulitan",
+        text: "Guru membagi tugas proyek video pendek secara bebas. Teman-teman dekatmu mengajakmu bergabung ke kelompok yang sudah siap dan seru. Sementara itu, seorang siswa pindahan baru yang pemalu belum mendapat kelompok dan terlihat canggung. Teman-teman dekatmu keberatan jika ia diajak masuk.",
+        options: {
+          A: {
+            label: "Bergabung dengan kelompok teman dekat agar proses pembuatan video lancar dan menyenangkan, meski siswa pindahan belum mendapat kelompok.",
+            delta: { akademis: +8, sosial: -8, mental: -4 }
+          },
+          B: {
+            label: "Memilih keluar dari kelompok teman dekat dan mendampingi siswa pindahan agar ia tidak terasing, meski harus beradaptasi dari awal.",
+            delta: { akademis: -6, sosial: +8, mental: +9 }
+          },
+          C: {
+            label: "Membujuk kelompok utama agar mau memberi satu peran ringan bagi siswa pindahan sambil tetap menjaga alur kerja kelompok.",
+            delta: { akademis: +4, sosial: +7, mental: +5 }
+          }
+        }
+      },
+      {
+        id: 8,
+        theme: "Pelanggaran Aturan Gawai vs Kejujuran ke Orang Tua",
+        text: "Gawaimu disita pihak sekolah karena ketahuan membuka media sosial saat jam pelajaran, dan hanya bisa diambil oleh orang tua. Aturan di rumah cukup ketat jika ada pelanggaran sekolah. Jika kamu menyembunyikannya, masalah bisa makin rumit; jika kamu jujur, kamu harus siap menghadapi kekecewaan dan pembatasan di rumah.",
+        options: {
+          A: {
+            label: "Menunda bercerita dan mencari alasan sementara agar tidak langsung dimarahi di rumah, meski merasa cemas setiap hari.",
+            delta: { akademis: -6, sosial: +3, mental: -10 }
+          },
+          B: {
+            label: "Segera jujur kepada orang tua mengenai penyitaan gawai dan menerima konsekuensi pembatasan di rumah.",
+            delta: { akademis: +7, sosial: -6, mental: +5 }
+          },
+          C: {
+            label: "Jujur kepada orang tua disertai rencana perbaikan jadwal penggunaan gawai saat belajar agar kepercayaan perlahan pulih.",
+            delta: { akademis: +8, sosial: -2, mental: +7 }
+          }
+        }
+      },
+      {
+        id: 9,
+        theme: "Uang Kas Kelas vs Kebutuhan Pulang Teman",
+        text: "Sebagai bendahara kelas, kamu memegang uang kas yang harus dipertanggungjawabkan secara tertib. Seorang teman sekelas kehilangan uang ongkos pulang dan tidak bisa menghubungi keluarganya karena baterai HP-nya habis. Ia memohon meminjam uang kas untuk ongkos pulang dan berjanji menggantinya besok.",
+        options: {
+          A: {
+            label: "Meminjamkan uang kas agar teman tersebut bisa pulang dengan aman hari ini, meski berisiko selisih kas jika ia lupa mengganti besok.",
+            delta: { akademis: -6, sosial: +10, mental: -6 }
+          },
+          B: {
+            label: "Menolak meminjamkan uang kas sama sekali demi menjaga ketertiban administrasi keuangan kelas, meski temanmu kesulitan pulang.",
+            delta: { akademis: +7, sosial: -12, mental: -3 }
+          },
+          C: {
+            label: "Mencatat pinjaman dengan batas waktu jelas atau membantu menghubungi orang tuanya dari sekolah agar ia bisa dijemput tanpa mengganggu kas.",
+            delta: { akademis: +6, sosial: +7, mental: +5 }
+          }
+        }
+      },
+      {
+        id: 10,
+        theme: "Arah Minat Belajar vs Harapan Keluarga",
+        text: "Menjelang persiapan naik ke kelas 9, orang tuamu mendorongmu fokus ke jalur kompetisi akademik unggulan, sedangkan kamu merasa lebih bersemangat dan sehat secara mental saat menekuni bidang kreatif dan teknologi digital. Mengikuti tuntutan penuh membuatmu tertekan; memilih arah sendiri memicu perdebatan di rumah.",
+        options: {
+          A: {
+            label: "Menegaskan pilihan pada bidang kreatif dan digital demi menjaga semangat dan kesehatan mental, meski harus menghadapi perbedaan pendapat di rumah.",
+            delta: { akademis: -3, sosial: -6, mental: +12 }
+          },
+          B: {
+            label: "Mengikuti jalur kompetisi akademik sesuai harapan orang tua agar suasana rumah harmonis, meski beban mental terasa berat.",
+            delta: { akademis: +10, sosial: +5, mental: -12 }
+          },
+          C: {
+            label: "Mengajak diskusi tenang dengan orang tua untuk menyusun target seimbang antara prestasi akademik dan pengembangan minat kreatif.",
+            delta: { akademis: +7, sosial: +5, mental: +7 }
+          }
+        }
+      },
+      {
+        id: 11,
+        theme: "Keaslian Karya vs Tenggat Pengumpulan",
+        text: "Satu jam sebelum tenggat pengumpulan tugas proyek, seorang anggota kelompok memasukkan paragraf hasil salinan mentah dari internet tanpa sumber. Jika dibiarkan, tugas berisiko dinilai tidak orisinal; jika dihapus mendadak, bagian tugas tersebut belum lengkap.",
+        options: {
+          A: {
+            label: "Menghapus bagian salinan tersebut dan menulis ulang dengan bahasa sendiri sebisanya meski harus lembur singkat dan kurang tidur.",
+            delta: { akademis: +8, sosial: -4, mental: -5 }
+          },
+          B: {
+            label: "Membiarkannya apa adanya agar tugas terkumpul tepat waktu dan tidak memicu perdebatan di menit terakhir.",
+            delta: { akademis: -10, sosial: +8, mental: -6 }
+          },
+          C: {
+            label: "Mengajak anggota kelompok merapikan parafrase bersama dan mencantumkan sumber secara jujur sebelum batas waktu habis.",
+            delta: { akademis: +8, sosial: +5, mental: +5 }
+          }
+        }
+      },
+      {
+        id: 12,
+        theme: "Jam Istirahat Malam vs Target Belajar Mandiri",
+        text: "Sudah pukul 22.30 WIB dan besok ada jadwal pelajaran pagi yang cukup padat. Kamu masih ingin menyelesaikan latihan tambahan, tetapi matamu sudah terasa perih. Jika diteruskan, kualitas tidur menurun; jika dihentikan, target latihan belum tuntas.",
+        options: {
+          A: {
+            label: "Langsung beristirahat dan tidur cukup agar besok pagi bugar, meski latihan tambahan belum selesai dikerjakan.",
+            delta: { akademis: -7, sosial: 0, mental: +12 }
+          },
+          B: {
+            label: "Terus mengerjakan latihan hingga larut malam demi menuntaskan target, meski esok hari mengantuk saat belajar.",
+            delta: { akademis: +9, sosial: 0, mental: -12 }
+          },
+          C: {
+            label: "Menyelesaikan 2 soal inti saja lalu tidur tepat waktu, dan melanjutkan sisanya pada waktu luang esok hari.",
+            delta: { akademis: +5, sosial: +2, mental: +6 }
+          }
+        }
+      },
+      {
+        id: 13,
+        theme: "Candaan Sindiran di Grup vs Empati Teman",
+        text: "Di grup obrolan kelas 8, beberapa teman saling melempar lelucon yang menyindir logat atau kebiasaan salah satu teman hingga ia keluar dari grup. Sebagian teman menganggap hal itu biasa saja. Jika kamu menegur, kamu bisa dianggap terlalu sensitif; jika diam, perundungan ringan terus berlanjut.",
+        options: {
+          A: {
+            label: "Tetap diam dan tidak berkomentar agar tidak menjadi sasaran sindiran berikutnya di grup kelas.",
+            delta: { akademis: 0, sosial: +6, mental: -9 }
+          },
+          B: {
+            label: "Menegur secara terbuka di grup agar lelucon menyindir dihentikan, meski beberapa teman merasa tidak nyaman.",
+            delta: { akademis: 0, sosial: -8, mental: +8 }
+          },
+          C: {
+            label: "Menanyakan kabar teman yang keluar secara pribadi dan mengajak teman-teman lain menjaga batas bercanda yang sehat.",
+            delta: { akademis: +2, sosial: +7, mental: +7 }
+          }
+        }
+      },
+      {
+        id: 14,
+        theme: "Selisih Pencatatan Nilai vs Kejujuran Diri",
+        text: "Saat rekap nilai dibagikan, tertulis nilai kuis kamu lebih tinggi 15 poin dari perhitungan jawaban benar yang kamu catat sendiri. Jika tidak disampaikan, nilai rapormu terbantu; jika disampaikan, nilaimu turun sesuai hasil sebenarnya.",
+        options: {
+          A: {
+            label: "Membiarkan catatan nilai tersebut apa adanya agar nilai akademis terlihat lebih baik di daftar kelas.",
+            delta: { akademis: +9, sosial: 0, mental: -9 }
+          },
+          B: {
+            label: "Menyampaikan selisih nilai tersebut kepada guru agar data sesuai dengan usaha dan hasil nyata.",
+            delta: { akademis: -7, sosial: +2, mental: +8 }
+          },
+          C: {
+            label: "Melaporkan selisih nilai kepada guru secara jujur lalu meminta latihan tambahan untuk memperbaiki penguasaan materi.",
+            delta: { akademis: +6, sosial: +3, mental: +7 }
+          }
+        }
+      },
+      {
+        id: 15,
+        theme: "Janji Belajar Bersama vs Ajakan Hangout Mendadak",
+        text: "Kamu sudah sepakat belajar kelompok kecil bersama teman yang kesulitan memahami materi pecahan aljabar. Mendadak teman lain mengajak jalan dan jajan bersama di jam yang sama. Jika membatalkan janji belajar, temanmu kesulitan; jika menolak ajakan jalan, ia mungkin kecewa.",
+        options: {
+          A: {
+            label: "Membatalkan sesi belajar sementara dan ikut jalan bersama agar tidak kehilangan momen kebersamaan.",
+            delta: { akademis: -9, sosial: +8, mental: -4 }
+          },
+          B: {
+            label: "Menolak ajakan jalan dan tetap menemani teman belajar sesuai janji yang sudah disepakati sejak awal.",
+            delta: { akademis: +8, sosial: +4, mental: +5 }
+          },
+          C: {
+            label: "Menuntaskan sesi belajar bersama lebih dulu lalu menyusul hangout sebentar jika waktunya masih memungkinkan.",
+            delta: { akademis: +7, sosial: +6, mental: +5 }
+          }
+        }
+      },
+      {
+        id: 16,
+        theme: "Ekspektasi Prestasi vs Batas Tenaga Diri",
+        text: "Kamu sering diandalkan dalam lomba atau tugas presentasi sehingga banyak orang berharap kamu selalu tampil maksimal. Saat ini kamu merasa kewalahan dan kehilangan fokus. Ada tawaran ikut lomba baru dalam waktu dekat.",
+        options: {
+          A: {
+            label: "Tetap menerima lomba baru tersebut agar tidak mengecewakan harapan banyak orang, meski kondisi mental sedang lelah.",
+            delta: { akademis: +10, sosial: +6, mental: -12 }
+          },
+          B: {
+            label: "Menolak tawaran lomba tersebut demi memberi ruang pemulihan diri, meski ada pihak yang merasa kecewa.",
+            delta: { akademis: -7, sosial: -5, mental: +11 }
+          },
+          C: {
+            label: "Menyampaikan kondisi tenagamu secara jujur dan hanya mengambil peran pendukung ringan jika memang memungkinkan.",
+            delta: { akademis: +5, sosial: +4, mental: +7 }
+          }
+        }
+      },
+      {
+        id: 17,
+        theme: "Ketimpangan Beban Kerja Kelompok",
+        text: "Dalam tugas kelompok, dua anggota kurang aktif berkontribusi sementara batas waktu makin dekat. Jika kamu mengerjakan semuanya sendiri, tugas beres tetapi kamu kelelahan dan kesal; jika kamu menegur keras, suasana kelompok menjadi tegang.",
+        options: {
+          A: {
+            label: "Mengerjakan hampir seluruh bagian sendirian agar nilai kelompok aman dan tidak terjadi konflik terbuka.",
+            delta: { akademis: +7, sosial: +4, mental: -10 }
+          },
+          B: {
+            label: "Menegur secara langsung di depan anggota lain agar pembagian tugas adil, meski memicu ketegangan sesaat.",
+            delta: { akademis: +6, sosial: -7, mental: +4 }
+          },
+          C: {
+            label: "Mengajak diskusi singkat untuk membagi ulang tugas kecil yang jelas dan realistis bagi setiap anggota.",
+            delta: { akademis: +7, sosial: +6, mental: +6 }
+          }
+        }
+      },
+      {
+        id: 18,
+        theme: "Kepercayaan Teman vs Keamanan Diri Teman",
+        text: "Seorang teman bercerita bahwa ia mengalami tekanan berat di rumah dan berniat pergi dari rumah tanpa arah, tetapi ia meminta agar cerita ini dirahasiakan dari siapa pun. Kamu khawatir jika bercerita ke guru BK ia akan marah, namun diam juga berisiko bagi keselamatannya.",
+        options: {
+          A: {
+            label: "Menyimpan rahasianya sepenuhnya dan hanya mendengarkan ceritanya agar kepercayaan pertemanan tidak terputus.",
+            delta: { akademis: 0, sosial: +7, mental: -10 }
+          },
+          B: {
+            label: "Segera melapor ke guru BK atau wali kelas demi keselamatan temanmu, meski ia berpotensi marah dan menjauhimu.",
+            delta: { akademis: 0, sosial: -9, mental: +8 }
+          },
+          C: {
+            label: "Membujuknya untuk bersama-sama menemui guru BK/konselor agar ia mendapat bantuan aman dan tetap merasa didampingi.",
+            delta: { akademis: +2, sosial: +6, mental: +8 }
+          }
+        }
+      },
+      {
+        id: 19,
+        theme: "Jeda Istirahat Singkat vs Perbaikan Tugas",
+        text: "Waktu istirahat hanya 15 menit. Guru memberi kesempatan memperbaiki tugas yang kurang rapi sebelum jam pelajaran berikutnya. Jika kamu langsung mengerjakan perbaikan, kamu tidak sempat makan dan meregangkan tubuh; jika kamu istirahat, perbaikan tertunda.",
+        options: {
+          A: {
+            label: "Menggunakan seluruh waktu istirahat untuk memperbaiki tugas meski perut kosong dan tubuh kurang rileks.",
+            delta: { akademis: +9, sosial: 0, mental: -9 }
+          },
+          B: {
+            label: "Memilih makan dan beristirahat agar pikiran segar untuk jam pelajaran berikutnya, meski perbaikan tugas belum dikerjakan.",
+            delta: { akademis: -8, sosial: 0, mental: +9 }
+          },
+          C: {
+            label: "Makan camilan dan minum air selama 5 menit, lalu mengerjakan bagian perbaikan prioritas selama 10 menit.",
+            delta: { akademis: +6, sosial: +2, mental: +6 }
+          }
+        }
+      },
+      {
+        id: 20,
+        theme: "Pilihan Ekstrakurikuler: Tren Kelas vs Minat Pribadi",
+        text: "Mayoritas teman sekelas memilih ekstrakurikuler yang sama karena ramai dan banyak teman dekat. Kamu sebenarnya tertarik pada kegiatan ekstrakurikuler lain yang sesuai minat pribadimu, tetapi pesertanya sedikit dan belum ada teman dekat yang ikut.",
+        options: {
+          A: {
+            label: "Mengikuti ekstrakurikuler sesuai minat pribadimu dan memberanikan diri berkenalan dengan anggota baru.",
+            delta: { akademis: +5, sosial: -5, mental: +8 }
+          },
+          B: {
+            label: "Mengikuti ekstrakurikuler yang ramai diikuti teman dekat agar mudah berbaur dan tidak merasa sendiri.",
+            delta: { akademis: -5, sosial: +9, mental: -6 }
+          },
+          C: {
+            label: "Mengikuti kegiatan sesuai minat pribadi sambil tetap menjaga komunikasi dan kegiatan bersama teman-teman di luar jam ekskul.",
+            delta: { akademis: +6, sosial: +6, mental: +7 }
+          }
+        }
+      }
+    ];
+
+    const INITIAL_POINT = 50;
+    const QUESTION_DURATION_SEC = 180; // 3 menit per pertanyaan
+    const VALID_CHOICES = ["A", "B", "C"];
+    const PROGRESS_CHANNEL_NAME = "cbt_game_of_choice_progress_v1";
+    const PROGRESS_STORAGE_KEY = "cbt_game_of_choice_live_submissions_v1";
+    const REALTIME_COLLECTION_NAME = "cbt_game_of_choice_rekap";
+
+    const state = {
+      role: null,
+      activeNav: "login",
+      teacherCategoryFilter: "ALL",
+      currentQuestionIndex: 0,
+      cbtTimerRemaining: QUESTION_DURATION_SEC,
+      cbtTimerRunning: false,
+      cbtTimerInterval: null,
+      currentStudent: {
+        id: null,
+        name: "",
+        studentClass: "",
+        absent: "",
+        answers: {}
+      },
+      submissions: [],
+      categoryChart: null,
+      scoresChart: null,
+      oneMinuteWarningShown: false,
+      realtimeReady: false,
+      realtimeUserId: null
+    };
+
+    let progressChannel = null;
+    let firestoreDb = null;
+    let firestoreAuth = null;
+    let realtimeAppId = "default-app-id";
+    let unsubscribeRealtimeRekap = null;
+    let lastRealtimeWriteAt = 0;
+
+    function getRealtimeCollectionRef() {
+      if (!firestoreDb || !state.realtimeUserId) return null;
+      return window.__firestoreOps.collection(
+        firestoreDb,
+        "artifacts",
+        realtimeAppId,
+        "public",
+        "data",
+        REALTIME_COLLECTION_NAME
+      );
+    }
+
+    function getRealtimeDocRef(docId) {
+      if (!firestoreDb || !state.realtimeUserId || !docId) return null;
+      return window.__firestoreOps.doc(
+        firestoreDb,
+        "artifacts",
+        realtimeAppId,
+        "public",
+        "data",
+        REALTIME_COLLECTION_NAME,
+        String(docId)
+      );
+    }
+
+    function mergeSubmissionsList(incomingList) {
+      if (!Array.isArray(incomingList)) return;
+      const map = new Map();
+      incomingList.forEach((item) => {
+        if (!item || !item.id) return;
+        const existing = map.get(item.id);
+        const itemTs = Number(item.updatedTimestamp) || 0;
+        const existingTs = existing ? (Number(existing.updatedTimestamp) || 0) : -1;
+        if (!existing || itemTs >= existingTs) {
+          map.set(item.id, item);
+        }
+      });
+
+      state.submissions = Array.from(map.values()).sort(
+        (a, b) => (Number(b.updatedTimestamp) || 0) - (Number(a.updatedTimestamp) || 0)
+      );
+      persistSubmissionsMirror(state.submissions);
+    }
+
+    async function pushSubmissionToRealtime(record) {
+      if (!record || !record.id) return;
+      const sanitizedRecord = {
+        ...record,
+        updatedTimestamp: Number(record.updatedTimestamp) || Date.now()
+      };
+      mergeSubmissionsList([sanitizedRecord]);
+      if (state.activeNav === "teacher") {
+        renderTeacherPanel();
+      }
+      lastRealtimeWriteAt = Date.now();
+      const colRef = getRealtimeCollectionRef();
+      if (!colRef || !state.realtimeReady) return;
+      try {
+        const docRef = getRealtimeDocRef(record.id);
+        await window.__firestoreOps.setDoc(docRef, sanitizedRecord);
+      } catch (err) {
+        // Fallback sinkronisasi lokal/BroadcastChannel tetap aktif jika koneksi tertunda
+      }
+    }
+
+    async function clearAllRealtimeSubmissions() {
+      const colRef = getRealtimeCollectionRef();
+      if (!colRef || !state.realtimeReady) return;
+      try {
+        const snap = await window.__firestoreOps.getDocs(colRef);
+        const deletions = [];
+        snap.forEach((docSnap) => {
+          deletions.push(window.__firestoreOps.deleteDoc(docSnap.ref));
+        });
+        await Promise.all(deletions);
+      } catch (err) {
+        // Abaikan bila gagal menghapus cloud
+      }
+    }
+
+    function startRealtimeRekapListener() {
+      const colRef = getRealtimeCollectionRef();
+      if (!colRef || !state.realtimeReady) return;
+      if (typeof unsubscribeRealtimeRekap === "function") {
+        unsubscribeRealtimeRekap();
+        unsubscribeRealtimeRekap = null;
+      }
+
+      unsubscribeRealtimeRekap = window.__firestoreOps.onSnapshot(
+        colRef,
+        (snapshot) => {
+          const docsList = [];
+          snapshot.forEach((docSnap) => {
+            const data = docSnap.data();
+            if (data && data.id) {
+              docsList.push(data);
+            }
+          });
+          if (docsList.length > 0 || !state.submissions.length) {
+            mergeSubmissionsList(docsList);
+          }
+          if (state.activeNav === "teacher") {
+            renderTeacherPanel();
+          }
+        },
+        () => {
+          // Listener gagal; BroadcastChannel dan storage mirror tetap berjalan
+        }
+      );
+    }
+
+    async function initRealtimeCloudSync() {
+      try {
+        if (typeof window.__firebaseConfig === "undefined" || !window.__firebaseConfig) {
+          return;
+        }
+        const {
+          initializeApp,
+          getAuth,
+          signInAnonymously,
+          signInWithCustomToken,
+          getFirestore
+        } = window.__firebaseOps || {};
+
+        if (!initializeApp || !getAuth || !getFirestore) return;
+
+        realtimeAppId = typeof window.__appId !== "undefined" && window.__appId
+          ? String(window.__appId)
+          : "default-app-id";
+
+        const app = initializeApp(window.__firebaseConfig);
+        firestoreAuth = getAuth(app);
+        firestoreDb = getFirestore(app);
+
+        if (typeof window.__initialAuthToken !== "undefined" && window.__initialAuthToken && signInWithCustomToken) {
+          await signInWithCustomToken(firestoreAuth, window.__initialAuthToken);
+        } else if (signInAnonymously) {
+          await signInAnonymously(firestoreAuth);
+        }
+
+        const uid = firestoreAuth.currentUser ? firestoreAuth.currentUser.uid : null;
+        if (!uid) return;
+
+        state.realtimeUserId = uid;
+        state.realtimeReady = true;
+        startRealtimeRekapListener();
+
+        // Segera muat dan dengarkan rekap real-time begitu otentikasi siap
+        try {
+          const colRef = getRealtimeCollectionRef();
+          if (colRef && window.__firestoreOps && window.__firestoreOps.getDocs) {
+            const initSnap = await window.__firestoreOps.getDocs(colRef);
+            const initDocs = [];
+            initSnap.forEach((docSnap) => {
+              const d = docSnap.data();
+              if (d && d.id) initDocs.push(d);
+            });
+            if (initDocs.length > 0) {
+              mergeSubmissionsList(initDocs);
+              if (state.activeNav === "teacher") {
+                renderTeacherPanel();
+              }
+            }
+          }
+        } catch (readErr) {
+          // Abaikan bila gagal baca awal, onSnapshot tetap aktif
+        }
+
+        // Sinkronkan data yang sudah ada di memori/lokal ke koleksi real-time
+        if (state.submissions.length > 0) {
+          for (const rec of state.submissions) {
+            await pushSubmissionToRealtime(rec);
+          }
+        }
+      } catch (err) {
+        state.realtimeReady = false;
+      }
+    }
+
+    /**
+     * Sinkronisasi progres siswa secara langsung ke portal guru di tab/jendela lain
+     * menggunakan BroadcastChannel, storage event, serta sinkronisasi real-time lintas perangkat.
+     */
+    function persistSubmissionsMirror(list) {
+      try {
+        window.localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(list));
+      } catch (err) {
+        // Abaikan bila penyimpanan lokal dibatasi mode privat browser
+      }
+    }
+
+    function readSubmissionsMirror() {
+      try {
+        const raw = window.localStorage.getItem(PROGRESS_STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : null;
+      } catch (err) {
+        return null;
+      }
+    }
+
+    function broadcastSubmissionsSync(list, shouldClearAll = false) {
+      const safeList = Array.isArray(list) ? list : [];
+      if (shouldClearAll) {
+        try {
+          window.localStorage.removeItem(PROGRESS_STORAGE_KEY);
+        } catch (err) {
+          // Abaikan bila dibatasi
+        }
+        clearAllRealtimeSubmissions();
+      } else {
+        persistSubmissionsMirror(safeList);
+      }
+
+      try {
+        if (progressChannel) {
+          progressChannel.postMessage({
+            type: shouldClearAll ? "CLEAR_ALL" : "SYNC_SUBMISSIONS",
+            submissions: safeList,
+            timestamp: Date.now()
+          });
+        }
+      } catch (err) {
+        // Abaikan bila BroadcastChannel tidak tersedia
+      }
+    }
+
+    function initCrossTabProgressSync() {
+      const cached = readSubmissionsMirror();
+      if (cached && cached.length > 0 && state.submissions.length === 0) {
+        mergeSubmissionsList(cached);
+      }
+
+      if (typeof window.BroadcastChannel !== "undefined") {
+        try {
+          progressChannel = new window.BroadcastChannel(PROGRESS_CHANNEL_NAME);
+          progressChannel.onmessage = (event) => {
+            const payload = event && event.data ? event.data : null;
+            if (!payload) return;
+            if (payload.type === "CLEAR_ALL") {
+              state.submissions = [];
+              persistSubmissionsMirror([]);
+              if (state.activeNav === "teacher") {
+                renderTeacherPanel();
+              }
+            } else if (payload.type === "SYNC_SUBMISSIONS" && Array.isArray(payload.submissions)) {
+              mergeSubmissionsList(payload.submissions);
+              if (state.activeNav === "teacher") {
+                renderTeacherPanel();
+              }
+            }
+          };
+        } catch (err) {
+          progressChannel = null;
+        }
+      }
+
+      window.addEventListener("storage", (e) => {
+        if (e.key !== PROGRESS_STORAGE_KEY) return;
+        if (e.newValue === null) {
+          state.submissions = [];
+        } else {
+          try {
+            const parsed = JSON.parse(e.newValue);
+            if (Array.isArray(parsed)) {
+              mergeSubmissionsList(parsed);
+            }
+          } catch (err) {
+            // Abaikan JSON tidak valid
+          }
+        }
+        if (state.activeNav === "teacher") {
+          renderTeacherPanel();
+        }
+      });
+    }
+
+    /**
+     * Meminta layar penuh (full screen) pada browser gadget/desktop bila didukung
+     * dan tetap menjaga tata letak full viewport di semua browser (Chrome, Firefox, Edge, Brave, DuckDuckGo, Safari/iOS).
+     */
+    function requestDeviceFullscreen() {
+      try {
+        const docEl = document.documentElement;
+        if (!document.fullscreenElement && docEl && typeof docEl.requestFullscreen === "function") {
+          docEl.requestFullscreen().catch(() => {
+            // Beberapa browser iOS/WebView membatasi requestFullscreen tanpa gestur khusus
+          });
+        }
+      } catch (err) {
+        // Abaikan bila tidak didukung browser
+      }
+    }
+
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toast-container");
+      if (!container) return;
+
+      const styles = {
+        info: "bg-slate-900 text-white border-slate-700",
+        success: "bg-emerald-600 text-white border-emerald-500",
+        warning: "bg-amber-500 text-slate-950 border-amber-400",
+        error: "bg-rose-600 text-white border-rose-500"
+      };
+
+      const toast = document.createElement("div");
+      toast.className = `px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-semibold transition-all duration-300 ${styles[type] || styles.info}`;
+      toast.textContent = message;
+
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.classList.add("opacity-0", "translate-y-1");
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function formatClock(totalSeconds) {
+      const safeSec = Math.max(0, Number(totalSeconds) || 0);
+      const mins = Math.floor(safeSec / 60);
+      const secs = safeSec % 60;
+      return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+    }
+
+    function classifyStudentProfile(scores) {
+      const { akademis, sosial, mental, grandTotal } = scores;
+      const spread = Math.max(akademis, sosial, mental) - Math.min(akademis, sosial, mental);
+
+      // Batas 1: Seimbang dan berkualitas tinggi (Grand Total >= 175 dan selisih aspek <= 28)
+      if (grandTotal >= 175 && spread <= 28) {
+        return {
+          code: "CAT_1",
+          title: "The Balanced Leaders",
+          colorClass: "bg-emerald-100 text-emerald-800 border-emerald-300",
+          visualBg: "bg-emerald-50 text-emerald-600 border-emerald-200",
+          svg: `<svg viewBox="0 0 80 80" class="w-16 h-16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="40" cy="40" r="30" class="opacity-20" fill="currentColor"/>
+            <path d="M40 18v44"/>
+            <path d="M22 30h36"/>
+            <path d="M22 30l-7 16h14l-7-16z"/>
+            <path d="M58 30l-7 16h14l-7-16z"/>
+            <path d="M30 62h20"/>
+          </svg>`
+        };
+      }
+
+      // Batas 2: Sosial jauh lebih tinggi dibanding Akademis (>= 25) dan dominan atas Mental
+      if (sosial - akademis >= 25 && sosial >= mental) {
+        return {
+          code: "CAT_3A",
+          title: "The Social Victim",
+          colorClass: "bg-rose-100 text-rose-800 border-rose-300",
+          visualBg: "bg-rose-50 text-rose-600 border-rose-200",
+          svg: `<svg viewBox="0 0 80 80" class="w-16 h-16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="40" cy="40" r="30" class="opacity-20" fill="currentColor"/>
+            <circle cx="28" cy="36" r="6"/>
+            <circle cx="52" cy="36" r="6"/>
+            <path d="M18 58c0-6 4.5-10 10-10s10 4 10 10"/>
+            <path d="M42 58c0-6 4.5-10 10-10s10 4 10 10"/>
+            <path d="M34 36h12" stroke-dasharray="3 3"/>
+          </svg>`
+        };
+      }
+
+      // Batas 3: Akademis jauh lebih tinggi dibanding Mental (>= 25) dan Sosial (>= 20)
+      if (akademis - mental >= 25 && akademis - sosial >= 20) {
+        return {
+          code: "CAT_3B",
+          title: "The Burnout Zombie",
+          colorClass: "bg-purple-100 text-purple-800 border-purple-300",
+          visualBg: "bg-purple-50 text-purple-600 border-purple-200",
+          svg: `<svg viewBox="0 0 80 80" class="w-16 h-16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="40" cy="40" r="30" class="opacity-20" fill="currentColor"/>
+            <rect x="24" y="24" width="32" height="32" rx="6"/>
+            <path d="M32 36h6M42 36h6"/>
+            <path d="M33 47h14"/>
+            <path d="M54 16l6 4-6 4"/>
+          </svg>`
+        };
+      }
+
+      // Batas 4: Pola kompromi / zona aman di luar batas kategori di atas
+      return {
+        code: "CAT_2",
+        title: "The Safe Players",
+        colorClass: "bg-amber-100 text-amber-800 border-amber-300",
+        visualBg: "bg-amber-50 text-amber-600 border-amber-200",
+        svg: `<svg viewBox="0 0 80 80" class="w-16 h-16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="40" cy="40" r="30" class="opacity-20" fill="currentColor"/>
+          <path d="M40 20l18 7v13c0 11.5-7.6 21.2-18 24-10.4-2.8-18-12.5-18-24V27l18-7z"/>
+          <path d="M33 40l5 5 9-10"/>
+        </svg>`
+      };
+    }
+
+    function calculateStudentScore(studentRecord) {
+      let akademis = INITIAL_POINT;
+      let sosial = INITIAL_POINT;
+      let mental = INITIAL_POINT;
+      let answeredCount = 0;
+
+      for (const q of QUESTIONS) {
+        const choice = studentRecord.answers[q.id];
+        if (VALID_CHOICES.includes(choice) && q.options[choice]) {
+          answeredCount += 1;
+          const delta = q.options[choice].delta;
+          akademis += delta.akademis;
+          sosial += delta.sosial;
+          mental += delta.mental;
+        }
+      }
+
+      const grandTotal = akademis + sosial + mental;
+      const profile = classifyStudentProfile({ akademis, sosial, mental, grandTotal });
+
+      return {
+        akademis,
+        sosial,
+        mental,
+        grandTotal,
+        answeredCount,
+        profile
+      };
+    }
+
+    function saveOrUpdateCurrentSubmission(statusOverride = null) {
+      const name = state.currentStudent.name.trim() || "Peserta Tanpa Nama";
+      const studentClass = state.currentStudent.studentClass.trim() || "-";
+      const absent = state.currentStudent.absent.trim() || "-";
+      const score = calculateStudentScore(state.currentStudent);
+
+      if (!state.currentStudent.id) {
+        state.currentStudent.id = `STD-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+      }
+
+      const prevRecord = state.submissions.find((s) => s.id === state.currentStudent.id);
+      const activeQuestionNumber = Math.min(QUESTIONS.length, Math.max(1, state.currentQuestionIndex + 1));
+      const status = statusOverride || (prevRecord && prevRecord.status === "Selesai" ? "Selesai" : "Sedang Mengerjakan");
+      const progressPct = status === "Selesai"
+        ? 100
+        : Math.max(
+            Math.round((score.answeredCount / QUESTIONS.length) * 100),
+            Math.round((activeQuestionNumber / QUESTIONS.length) * 100)
+          );
+
+      const nowTs = Date.now();
+      const record = {
+        id: state.currentStudent.id,
+        name,
+        studentClass,
+        absent,
+        answers: { ...state.currentStudent.answers },
+        status,
+        currentQuestionNumber: status === "Selesai" ? QUESTIONS.length : activeQuestionNumber,
+        progressPct,
+        akademis: score.akademis,
+        sosial: score.sosial,
+        mental: score.mental,
+        grandTotal: score.grandTotal,
+        answeredCount: score.answeredCount,
+        profile: score.profile,
+        updatedTimestamp: nowTs,
+        updatedAt: new Date(nowTs).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })
+      };
+
+      const existingIdx = state.submissions.findIndex((s) => s.id === record.id);
+      if (existingIdx >= 0) {
+        state.submissions[existingIdx] = record;
+      } else {
+        state.submissions.unshift(record);
+      }
+
+      broadcastSubmissionsSync(state.submissions, false);
+      pushSubmissionToRealtime(record);
+      return record;
+    }
+
+    /**
+     * =========================================================================
+     * KONTROL TIMER CBT (3 MENIT PER PERTANYAAN)
+     * =========================================================================
+     */
+    function updateTimerUI() {
+      const formatted = formatClock(state.cbtTimerRemaining);
+      const cbtDisplay = document.getElementById("cbt-timer-display");
+      const headerDisplay = document.getElementById("header-timer-text");
+
+      if (cbtDisplay) cbtDisplay.textContent = formatted;
+      if (headerDisplay) headerDisplay.textContent = formatted;
+    }
+
+    function startCbtTimer() {
+      if (state.cbtTimerRunning) return;
+      state.cbtTimerRunning = true;
+      updateTimerUI();
+
+      state.cbtTimerInterval = setInterval(() => {
+        if (state.cbtTimerRemaining > 0) {
+          state.cbtTimerRemaining -= 1;
+          if (state.cbtTimerRemaining === 60 && !state.oneMinuteWarningShown) {
+            state.oneMinuteWarningShown = true;
+            showToast("Peringatan: Sisa waktu pengerjaan soal ini tinggal 1 menit!", "warning");
+          }
+          updateTimerUI();
+        } else {
+          stopCbtTimer();
+          if (state.currentQuestionIndex < QUESTIONS.length - 1) {
+            state.currentQuestionIndex += 1;
+            saveOrUpdateCurrentSubmission("Sedang Mengerjakan");
+            resetCbtTimer(true);
+            renderCbtQuestion();
+            renderCbtNumberGrid();
+            showToast("Waktu 3 menit habis, otomatis lanjut ke soal berikutnya.", "warning");
+          } else {
+            const firstUnanswered = findFirstUnansweredQuestionIndex();
+            if (firstUnanswered !== -1) {
+              state.currentQuestionIndex = firstUnanswered;
+              saveOrUpdateCurrentSubmission("Sedang Mengerjakan");
+              resetCbtTimer(true);
+              renderCbtQuestion();
+              renderCbtNumberGrid();
+              showToast(`Waktu habis, tetapi Soal No. ${QUESTIONS[firstUnanswered].id} belum dijawab. Wajib dijawab sebelum mengumpulkan!`, "warning");
+              return;
+            }
+            saveOrUpdateCurrentSubmission("Selesai");
+            state.activeNav = "results";
+            renderAll();
+            showToast("Waktu 3 menit habis! Hasil kategori ditampilkan.", "warning");
+          }
+        }
+      }, 1000);
+    }
+
+    function stopCbtTimer() {
+      state.cbtTimerRunning = false;
+      if (state.cbtTimerInterval) {
+        clearInterval(state.cbtTimerInterval);
+        state.cbtTimerInterval = null;
+      }
+      updateTimerUI();
+    }
+
+    function resetCbtTimer(autoStart = false) {
+      stopCbtTimer();
+      state.cbtTimerRemaining = QUESTION_DURATION_SEC;
+      state.oneMinuteWarningShown = false;
+      updateTimerUI();
+      if (autoStart) startCbtTimer();
+    }
+
+    function findFirstUnansweredQuestionIndex() {
+      return QUESTIONS.findIndex((q) => !VALID_CHOICES.includes(state.currentStudent.answers[q.id]));
+    }
+
+    function validateAllQuestionsAnswered() {
+      const unansweredNumbers = QUESTIONS
+        .filter((q) => !VALID_CHOICES.includes(state.currentStudent.answers[q.id]))
+        .map((q) => q.id);
+
+      if (unansweredNumbers.length > 0) {
+        const firstIdx = QUESTIONS.findIndex((q) => q.id === unansweredNumbers[0]);
+        if (firstIdx !== -1) {
+          state.currentQuestionIndex = firstIdx;
+          saveOrUpdateCurrentSubmission("Sedang Mengerjakan");
+          resetCbtTimer(true);
+          renderCbtQuestion();
+          renderCbtNumberGrid();
+        }
+        const previewList = unansweredNumbers.slice(0, 6).join(", ");
+        const extraText = unansweredNumbers.length > 6 ? ` (+${unansweredNumbers.length - 6} soal lagi)` : "";
+        showToast(
+          `Masih ada ${unansweredNumbers.length} soal kosong (No. ${previewList}${extraText}). Semua soal wajib dijawab sebelum mengumpulkan!`,
+          "error"
+        );
+        return false;
+      }
+      return true;
+    }
+
+    /**
+     * =========================================================================
+     * RENDERING HALAMAN & KOMPONEN
+     * =========================================================================
+     */
+    function renderNavigation() {
+      const views = ["login", "cbt", "results", "teacher"];
+      views.forEach((v) => {
+        const el = document.getElementById(`view-${v}`);
+        if (el) {
+          el.classList.toggle("hidden", state.activeNav !== v);
+        }
+      });
+
+      const logoutBtn = document.getElementById("logout-btn");
+      if (logoutBtn) {
+        logoutBtn.classList.toggle("hidden", !state.role);
+      }
+
+      const globalTimerBadge = document.getElementById("global-timer-badge");
+      if (globalTimerBadge) {
+        globalTimerBadge.classList.toggle("hidden", state.activeNav !== "cbt");
+        globalTimerBadge.classList.toggle("sm:flex", state.activeNav === "cbt");
+      }
+    }
+
+    function renderCbtHeaderInfo() {
+      const identityEl = document.getElementById("cbt-student-identity");
+      const progressEl = document.getElementById("cbt-progress-label");
+
+      if (identityEl) {
+        const namePart = state.currentStudent.name.trim() || "Peserta Individu";
+        const classPart = state.currentStudent.studentClass.trim() ? ` • ${state.currentStudent.studentClass.trim()}` : "";
+        const absentPart = state.currentStudent.absent.trim() ? ` • Absen ${state.currentStudent.absent.trim()}` : "";
+        identityEl.textContent = `${namePart}${classPart}${absentPart}`;
+      }
+
+      if (progressEl) {
+        const answeredCount = QUESTIONS.reduce((sum, item) => {
+          const val = state.currentStudent.answers[item.id];
+          return sum + (VALID_CHOICES.includes(val) ? 1 : 0);
+        }, 0);
+        progressEl.textContent = `${answeredCount} / ${QUESTIONS.length} Soal Terjawab`;
+      }
+    }
+
+    function renderCbtQuestion() {
+      const q = QUESTIONS[state.currentQuestionIndex] || QUESTIONS[0];
+      if (!q) return;
+
+      const selectedChoice = state.currentStudent.answers[q.id] || null;
+
+      renderCbtHeaderInfo();
+
+      const badgeEl = document.getElementById("q-number-badge");
+      const themeEl = document.getElementById("q-theme-tag");
+      const narrationEl = document.getElementById("q-narration");
+
+      if (badgeEl) badgeEl.textContent = `SOAL NO. ${q.id}`;
+      if (themeEl) themeEl.textContent = q.theme;
+      if (narrationEl) narrationEl.textContent = q.text;
+
+      const optionsContainer = document.getElementById("q-options-container");
+      if (!optionsContainer) return;
+
+      optionsContainer.innerHTML = VALID_CHOICES
+        .map((optKey) => {
+          const opt = q.options[optKey];
+          if (!opt) return "";
+          const active = selectedChoice === optKey;
+          return `
+            <button type="button" data-choose-opt="${optKey}" class="w-full text-left p-3.5 sm:p-5 rounded-2xl border-2 transition flex items-start gap-3 sm:gap-3.5 ${
+              active
+                ? "border-indigo-600 bg-indigo-50/90 shadow-sm"
+                : "border-slate-200 bg-slate-50/50 hover:border-indigo-400"
+            }">
+              <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex-shrink-0 flex items-center justify-center font-extrabold text-xs sm:text-sm mt-0.5 ${
+                active
+                  ? "bg-indigo-600 text-white"
+                  : "bg-white border border-slate-300 text-slate-700"
+              }">
+                ${optKey}
+              </span>
+              <span class="text-[14px] sm:text-base leading-relaxed font-medium text-slate-800">
+                ${escapeHtml(opt.label)}
+              </span>
+            </button>
+          `;
+        })
+        .join("");
+
+      optionsContainer.querySelectorAll("[data-choose-opt]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.currentStudent.answers[q.id] = btn.dataset.chooseOpt;
+          saveOrUpdateCurrentSubmission("Sedang Mengerjakan");
+          renderCbtQuestion();
+          renderCbtNumberGrid();
+        });
+      });
+
+      const prevBtn = document.getElementById("prev-q-btn");
+      if (prevBtn) prevBtn.disabled = state.currentQuestionIndex === 0;
+
+      const nextBtn = document.getElementById("next-q-btn");
+      if (nextBtn) {
+        nextBtn.textContent =
+          state.currentQuestionIndex === QUESTIONS.length - 1
+            ? "Selesai & Lihat Hasil →"
+            : "Soal Berikutnya →";
+      }
+    }
+
+    function renderCbtNumberGrid() {
+      const gridEl = document.getElementById("cbt-number-grid");
+      if (!gridEl) return;
+
+      gridEl.innerHTML = QUESTIONS.map((q, idx) => {
+        const isCurrent = idx === state.currentQuestionIndex;
+        const isAnswered = VALID_CHOICES.includes(state.currentStudent.answers[q.id]);
+
+        let colorClasses = "bg-slate-200 text-slate-700 hover:bg-slate-300";
+        if (isAnswered) {
+          colorClasses = "bg-emerald-500 text-white font-bold";
+        }
+
+        const ringClass = isCurrent ? "ring-2 ring-indigo-600 ring-offset-2" : "";
+
+        return `
+          <button type="button" data-jump-q="${idx}" class="h-10 rounded-xl text-xs font-bold transition flex items-center justify-center ${colorClasses} ${ringClass}">
+            ${q.id}
+          </button>
+        `;
+      }).join("");
+
+      gridEl.querySelectorAll("[data-jump-q]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const targetIdx = Number(btn.dataset.jumpQ);
+          if (!Number.isNaN(targetIdx) && targetIdx >= 0 && targetIdx < QUESTIONS.length) {
+            state.currentQuestionIndex = targetIdx;
+            saveOrUpdateCurrentSubmission("Sedang Mengerjakan");
+            renderCbtQuestion();
+            renderCbtNumberGrid();
+          }
+        });
+      });
+    }
+
+    function renderStudentCategoryResult() {
+      const cardEl = document.getElementById("student-category-card");
+      if (!cardEl) return;
+
+      const score = calculateStudentScore(state.currentStudent);
+      const profile = score.profile;
+
+      cardEl.innerHTML = `
+        <div class="flex flex-col items-center justify-center gap-4 sm:gap-5">
+          <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl border-2 flex items-center justify-center shadow-sm ${profile.visualBg}">
+            ${profile.svg}
+          </div>
+          <h3 class="text-xl sm:text-4xl font-extrabold tracking-tight px-4 sm:px-5 py-2 sm:py-2.5 rounded-2xl border ${profile.colorClass}">
+            ${escapeHtml(profile.title)}
+          </h3>
+        </div>
+      `;
+    }
+
+    function renderTeacherCharts(submissions) {
+      if (typeof Chart === "undefined") return;
+
+      const textColor = "#334155";
+      const gridColor = "rgba(148, 163, 184, 0.28)";
+
+      const catCounts = {
+        CAT_1: 0,
+        CAT_2: 0,
+        CAT_3A: 0,
+        CAT_3B: 0
+      };
+
+      submissions.forEach((s) => {
+        const code = s.profile && s.profile.code ? s.profile.code : "CAT_2";
+        catCounts[code] = (catCounts[code] || 0) + 1;
+      });
+
+      const catCanvas = document.getElementById("chart-category-dist");
+      if (catCanvas) {
+        if (state.categoryChart) {
+          state.categoryChart.destroy();
+          state.categoryChart = null;
+        }
+        state.categoryChart = new Chart(catCanvas.getContext("2d"), {
+          type: "doughnut",
+          data: {
+            labels: [
+              "The Balanced Leaders",
+              "The Safe Players",
+              "The Social Victim",
+              "The Burnout Zombie"
+            ],
+            datasets: [
+              {
+                data: [catCounts.CAT_1, catCounts.CAT_2, catCounts.CAT_3A, catCounts.CAT_3B],
+                backgroundColor: ["#10b981", "#f59e0b", "#f43f5e", "#8b5cf6"],
+                borderWidth: 2,
+                borderColor: "#ffffff"
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                position: "bottom",
+                labels: { color: textColor, font: { size: 11 } }
+              }
+            }
+          }
+        });
+      }
+
+      const scoresCanvas = document.getElementById("chart-student-scores");
+      if (scoresCanvas) {
+        if (state.scoresChart) {
+          state.scoresChart.destroy();
+          state.scoresChart = null;
+        }
+
+        const recent = submissions.slice(0, 10).reverse();
+        const labels = recent.length > 0 ? recent.map((s) => s.name) : ["Belum Ada Data"];
+        const akadData = recent.length > 0 ? recent.map((s) => s.akademis) : [0];
+        const sosData = recent.length > 0 ? recent.map((s) => s.sosial) : [0];
+        const menData = recent.length > 0 ? recent.map((s) => s.mental) : [0];
+
+        state.scoresChart = new Chart(scoresCanvas.getContext("2d"), {
+          type: "bar",
+          data: {
+            labels,
+            datasets: [
+              {
+                label: "Akademis",
+                data: akadData,
+                backgroundColor: "#4f46e5",
+                borderRadius: 6
+              },
+              {
+                label: "Sosial",
+                data: sosData,
+                backgroundColor: "#0ea5e9",
+                borderRadius: 6
+              },
+              {
+                label: "Mental",
+                data: menData,
+                backgroundColor: "#10b981",
+                borderRadius: 6
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: {
+                ticks: { color: textColor, font: { size: 11 } },
+                grid: { display: false }
+              },
+              y: {
+                ticks: { color: textColor, font: { size: 11 } },
+                grid: { color: gridColor }
+              }
+            },
+            plugins: {
+              legend: {
+                position: "top",
+                labels: { color: textColor, font: { size: 11 } }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    function renderTeacherPanel() {
+      const summaryEl = document.getElementById("teacher-summary-stats");
+      const tbodyEl = document.getElementById("teacher-scoreboard-tbody");
+      const badgeEl = document.getElementById("teacher-count-badge");
+      const filterSelectEl = document.getElementById("teacher-category-filter");
+
+      const allList = Array.isArray(state.submissions) ? state.submissions : [];
+      const activeFilter = state.teacherCategoryFilter || "ALL";
+      if (filterSelectEl && filterSelectEl.value !== activeFilter) {
+        filterSelectEl.value = activeFilter;
+      }
+
+      const filteredList = activeFilter === "ALL"
+        ? allList
+        : allList.filter((item) => item && item.profile && item.profile.code === activeFilter);
+
+      if (badgeEl) {
+        badgeEl.textContent = activeFilter === "ALL"
+          ? `${allList.length} Peserta`
+          : `${filteredList.length} dari ${allList.length} Peserta`;
+      }
+
+      if (summaryEl) {
+        const totalStudents = allList.length;
+        const activeWorkingCount = allList.filter((item) => item && item.status !== "Selesai").length;
+        const avgTotal = totalStudents > 0
+          ? Math.round(allList.reduce((acc, item) => acc + (Number(item.grandTotal) || 0), 0) / totalStudents)
+          : 0;
+        const balancedCount = allList.filter((item) => item && item.profile && item.profile.code === "CAT_1").length;
+
+        summaryEl.innerHTML = `
+          <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm">
+            <span class="text-xs font-semibold text-slate-500">Total Siswa Masuk</span>
+            <p class="text-2xl font-extrabold mt-1 text-indigo-600">${totalStudents}</p>
+          </div>
+          <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm">
+            <span class="text-xs font-semibold text-slate-500">Sedang Mengerjakan</span>
+            <p class="text-2xl font-extrabold mt-1 text-amber-600">${activeWorkingCount}</p>
+          </div>
+          <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm">
+            <span class="text-xs font-semibold text-slate-500">Rata-Rata Total Skor</span>
+            <p class="text-2xl font-extrabold mt-1">${avgTotal}</p>
+          </div>
+          <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm">
+            <span class="text-xs font-semibold text-slate-500">The Balanced Leaders</span>
+            <p class="text-2xl font-extrabold mt-1 text-emerald-600">${balancedCount}</p>
+          </div>
+        `;
+      }
+
+      if (tbodyEl) {
+        if (allList.length === 0) {
+          tbodyEl.innerHTML = `
+            <tr>
+              <td colspan="10" class="py-10 px-4 text-center text-sm text-slate-500">
+                Belum ada data pengerjaan siswa. Saat siswa mulai login dan mengerjakan, progresnya langsung tampil di sini, atau klik <strong>+ Muat Contoh Siswa</strong>.
+              </td>
+            </tr>
+          `;
+        } else if (filteredList.length === 0) {
+          tbodyEl.innerHTML = `
+            <tr>
+              <td colspan="10" class="py-10 px-4 text-center text-sm text-slate-500">
+                Tidak ada siswa yang masuk pada kategori terpilih. Pilih <strong>Semua Kategori</strong> untuk menampilkan seluruh peserta.
+              </td>
+            </tr>
+          `;
+        } else {
+          tbodyEl.innerHTML = filteredList
+            .map((item, index) => {
+              const pColor = item.profile && item.profile.colorClass
+                ? item.profile.colorClass
+                : "bg-slate-100 text-slate-700 border-slate-300";
+              const pTitle = item.profile && item.profile.title ? item.profile.title : "-";
+              const isDone = item.status === "Selesai";
+              const qNum = Math.min(QUESTIONS.length, Math.max(1, Number(item.currentQuestionNumber) || 1));
+              const pct = isDone
+                ? 100
+                : Math.min(
+                    100,
+                    Math.max(
+                      5,
+                      Number(item.progressPct) || Math.round(((Number(item.answeredCount) || 0) / QUESTIONS.length) * 100)
+                    )
+                  );
+              const statusBadgeClass = isDone
+                ? "bg-emerald-100 text-emerald-800 border-emerald-200"
+                : "bg-amber-100 text-amber-800 border-amber-200";
+              const statusLabel = isDone
+                ? "Selesai"
+                : `Soal ${qNum}/${QUESTIONS.length}`;
+
+              return `
+                <tr class="hover:bg-slate-50 transition">
+                  <td class="py-3.5 px-4 font-semibold text-slate-500">${index + 1}</td>
+                  <td class="py-3.5 px-4 font-bold">${escapeHtml(item.name)}</td>
+                  <td class="py-3.5 px-4 text-slate-600">${escapeHtml(item.studentClass)} / ${escapeHtml(item.absent)}</td>
+                  <td class="py-3.5 px-4 min-w-[180px]">
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                      <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold border ${statusBadgeClass}">
+                        ${escapeHtml(statusLabel)}
+                      </span>
+                      <span class="text-[11px] font-bold text-slate-600">${pct}%</span>
+                    </div>
+                    <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+                      <div class="h-full rounded-full transition-all duration-300 ${isDone ? "bg-emerald-500" : "bg-indigo-600"}" style="width: ${pct}%"></div>
+                    </div>
+                  </td>
+                  <td class="py-3.5 px-4 text-center font-semibold">${item.answeredCount}/${QUESTIONS.length}</td>
+                  <td class="py-3.5 px-4 text-center font-bold text-indigo-600">${item.akademis}</td>
+                  <td class="py-3.5 px-4 text-center font-bold text-sky-600">${item.sosial}</td>
+                  <td class="py-3.5 px-4 text-center font-bold text-emerald-600">${item.mental}</td>
+                  <td class="py-3.5 px-4 text-center font-extrabold">${item.grandTotal}</td>
+                  <td class="py-3.5 px-4">
+                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold border ${pColor}">
+                      ${escapeHtml(pTitle)}
+                    </span>
+                  </td>
+                </tr>
+              `;
+            })
+            .join("");
+        }
+      }
+
+      renderTeacherCharts(filteredList);
+    }
+
+    function loadSampleStudents() {
+      const samplePresets = [
+        { name: "Nadia Putri", studentClass: "VIII-A", absent: "05", status: "Selesai", currentQuestionNumber: 20, answers: { 1: "C", 2: "C", 3: "C", 4: "C", 5: "C", 6: "C", 7: "C", 8: "C", 9: "C", 10: "C", 11: "C", 12: "C", 13: "C", 14: "C", 15: "C", 16: "C", 17: "C", 18: "C", 19: "C", 20: "C" } },
+        { name: "Bima Sakti", studentClass: "VIII-A", absent: "08", status: "Sedang Mengerjakan", currentQuestionNumber: 12, answers: { 1: "A", 2: "A", 3: "A", 4: "A", 5: "A", 6: "A", 7: "A", 8: "A", 9: "A", 10: "A" } },
+        { name: "Citra Lestari", studentClass: "VIII-B", absent: "11", status: "Selesai", currentQuestionNumber: 20, answers: { 1: "B", 2: "B", 3: "B", 4: "B", 5: "B", 6: "B", 7: "A", 8: "B", 9: "B", 10: "B", 11: "A", 12: "B", 13: "A", 14: "A", 15: "B", 16: "A", 17: "A", 18: "A", 19: "A", 20: "A" } },
+        { name: "Dimas Aditya", studentClass: "VIII-B", absent: "14", status: "Sedang Mengerjakan", currentQuestionNumber: 6, answers: { 1: "C", 2: "B", 3: "C", 4: "B" } }
+      ];
+
+      const sampleRecords = samplePresets.map((preset, idx) => {
+        const s = calculateStudentScore(preset);
+        const isDone = preset.status === "Selesai";
+        const pct = isDone ? 100 : Math.round((preset.currentQuestionNumber / QUESTIONS.length) * 100);
+        const sampleTs = Date.now() + idx;
+        return {
+          id: `SAMPLE-${idx + 1}-${sampleTs}`,
+          name: preset.name,
+          studentClass: preset.studentClass,
+          absent: preset.absent,
+          answers: preset.answers,
+          status: preset.status,
+          currentQuestionNumber: preset.currentQuestionNumber,
+          progressPct: pct,
+          akademis: s.akademis,
+          sosial: s.sosial,
+          mental: s.mental,
+          grandTotal: s.grandTotal,
+          answeredCount: s.answeredCount,
+          profile: s.profile,
+          updatedTimestamp: sampleTs,
+          updatedAt: "Contoh"
+        };
+      });
+
+      state.submissions = [...sampleRecords, ...state.submissions];
+      broadcastSubmissionsSync(state.submissions, false);
+      sampleRecords.forEach((rec) => pushSubmissionToRealtime(rec));
+      renderTeacherPanel();
+      showToast("Data contoh siswa dimuat ke Panel Guru.", "success");
+    }
+
+    function exportTeacherCsv() {
+      try {
+        const activeFilter = state.teacherCategoryFilter || "ALL";
+        const sourceList = activeFilter === "ALL"
+          ? state.submissions
+          : state.submissions.filter((r) => r && r.profile && r.profile.code === activeFilter);
+        const headers = ["No", "Nama Siswa", "Kelas", "Absen", "Status Progres", "Progres (%)", "Dijawab", "Akademis", "Sosial", "Mental", "Total Skor", "Kategori"];
+        const rows = sourceList.map((r, i) => [
+          i + 1,
+          `"${String(r.name || "").replace(/"/g, '""')}"`,
+          `"${String(r.studentClass || "").replace(/"/g, '""')}"`,
+          `"${String(r.absent || "").replace(/"/g, '""')}"`,
+          `"${String(r.status || "Sedang Mengerjakan").replace(/"/g, '""')}"`,
+          `${r.progressPct || 0}%`,
+          `${r.answeredCount}/${QUESTIONS.length}`,
+          r.akademis,
+          r.sosial,
+          r.mental,
+          r.grandTotal,
+          `"${String((r.profile && r.profile.title) || "").replace(/"/g, '""')}"`
+        ].join(","));
+
+        const csvContent = [headers.join(","), ...rows].join("\n");
+        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "rekap-progres-dan-skor-cbt.csv";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast("Rekap progres dan skor siswa berhasil diunduh (CSV).", "success");
+      } catch (err) {
+        showToast("Gagal mengunduh CSV.", "error");
+      }
+    }
+
+    function renderAll() {
+      renderNavigation();
+      renderCbtQuestion();
+      renderCbtNumberGrid();
+      renderStudentCategoryResult();
+      renderTeacherPanel();
+    }
+
+    /**
+     * =========================================================================
+     * BINDING EVENT LISTENERS
+     * =========================================================================
+     */
+    function bindEvents() {
+      // Login Siswa -> langsung masuk ke Ujian CBT & catat progres awal di portal guru
+      document.getElementById("student-login-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const nameVal = document.getElementById("student-name-input").value.trim();
+        const classVal = document.getElementById("student-class-input").value.trim();
+        const absentVal = document.getElementById("student-absent-input").value.trim();
+
+        if (!nameVal) {
+          showToast("Silakan isi nama lengkap siswa terlebih dahulu.", "warning");
+          return;
+        }
+
+        requestDeviceFullscreen();
+
+        state.role = "student";
+        state.currentStudent = {
+          id: `STD-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+          name: nameVal,
+          studentClass: classVal,
+          absent: absentVal,
+          answers: {}
+        };
+        state.activeNav = "cbt";
+        state.currentQuestionIndex = 0;
+        saveOrUpdateCurrentSubmission("Sedang Mengerjakan");
+        resetCbtTimer(true);
+        renderAll();
+        showToast(`Selamat datang, ${nameVal}! Durasi 3 menit per soal.`, "info");
+      });
+
+      // Login Guru -> langsung masuk ke Panel Guru
+      document.getElementById("teacher-login-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const userVal = document.getElementById("teacher-username-input").value.trim().toLowerCase();
+        const passVal = document.getElementById("teacher-password-input").value.trim();
+
+        if (userVal !== "admin" || passVal !== "ldk26") {
+          showToast("Username atau password guru tidak sesuai.", "error");
+          return;
+        }
+
+        const synced = readSubmissionsMirror();
+        if (synced) {
+          state.submissions = synced;
+        }
+
+        state.role = "teacher";
+        stopCbtTimer();
+        state.activeNav = "teacher";
+        renderAll();
+        showToast("Berhasil login sebagai Guru.", "success");
+      });
+
+      // Tombol Keluar / Logout kembali ke halaman login
+      document.getElementById("logout-btn").addEventListener("click", () => {
+        if (state.role === "student") {
+          const prev = state.submissions.find((s) => s.id === state.currentStudent.id);
+          saveOrUpdateCurrentSubmission(prev && prev.status === "Selesai" ? "Selesai" : "Sedang Mengerjakan");
+        }
+        stopCbtTimer();
+        state.role = null;
+        state.activeNav = "login";
+        renderAll();
+        showToast("Anda telah keluar ke halaman login.", "info");
+      });
+
+      // Kosongkan jawaban soal aktif
+      document.getElementById("clear-q-btn").addEventListener("click", () => {
+        const q = QUESTIONS[state.currentQuestionIndex];
+        delete state.currentStudent.answers[q.id];
+        saveOrUpdateCurrentSubmission("Sedang Mengerjakan");
+        renderCbtQuestion();
+        renderCbtNumberGrid();
+      });
+
+      // Soal sebelumnya & berikutnya
+      document.getElementById("prev-q-btn").addEventListener("click", () => {
+        if (state.currentQuestionIndex > 0) {
+          state.currentQuestionIndex -= 1;
+          saveOrUpdateCurrentSubmission("Sedang Mengerjakan");
+          renderCbtQuestion();
+          renderCbtNumberGrid();
+        }
+      });
+
+      document.getElementById("next-q-btn").addEventListener("click", () => {
+        if (state.currentQuestionIndex < QUESTIONS.length - 1) {
+          state.currentQuestionIndex += 1;
+          saveOrUpdateCurrentSubmission("Sedang Mengerjakan");
+          renderCbtQuestion();
+          renderCbtNumberGrid();
+        } else {
+          if (!validateAllQuestionsAnswered()) return;
+          stopCbtTimer();
+          saveOrUpdateCurrentSubmission("Selesai");
+          state.activeNav = "results";
+          renderAll();
+          showToast("Ujian selesai! Ini kategori profilmu.", "success");
+        }
+      });
+
+      document.getElementById("finish-cbt-btn").addEventListener("click", () => {
+        if (!validateAllQuestionsAnswered()) return;
+        stopCbtTimer();
+        saveOrUpdateCurrentSubmission("Selesai");
+        state.activeNav = "results";
+        renderAll();
+        showToast("Jawaban bersifat final. Hasil kategori berhasil ditampilkan.", "success");
+      });
+      document.getElementById("new-student-btn").addEventListener("click", async () => {
+        const finalRecord = saveOrUpdateCurrentSubmission("Selesai");
+        await pushSubmissionToRealtime(finalRecord);
+        stopCbtTimer();
+        state.role = null;
+        state.currentStudent = {
+          id: null,
+          name: "",
+          studentClass: "",
+          absent: "",
+          answers: {}
+        };
+        document.getElementById("student-name-input").value = "";
+        document.getElementById("student-class-input").value = "";
+        document.getElementById("student-absent-input").value = "";
+        state.currentQuestionIndex = 0;
+        state.cbtTimerRemaining = QUESTION_DURATION_SEC;
+        updateTimerUI();
+        state.activeNav = "login";
+        renderAll();
+        showToast("Hasil tersimpan ke Panel Guru. Silakan login kembali.", "success");
+      });
+
+      // Tombol Panel Guru
+      document.getElementById("teacher-category-filter").addEventListener("change", (e) => {
+        state.teacherCategoryFilter = e.target.value || "ALL";
+        renderTeacherPanel();
+      });
+      document.getElementById("add-sample-students-btn").addEventListener("click", loadSampleStudents);
+      document.getElementById("export-csv-btn").addEventListener("click", exportTeacherCsv);
+      document.getElementById("clear-teacher-data-btn").addEventListener("click", () => {
+        state.submissions = [];
+        broadcastSubmissionsSync([], true);
+        renderTeacherPanel();
+        showToast("Seluruh data rekap siswa di Panel Guru dihapus.", "info");
+      });
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      try {
+        initCrossTabProgressSync();
+        bindEvents();
+        updateTimerUI();
+        renderAll();
+        initRealtimeCloudSync();
+      } catch (err) {
+        showToast("Gagal memuat aplikasi: " + err.message, "error");
+      }
+    });
+  </script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      deleteDoc,
+      onSnapshot,
+      collection,
+      getDocs
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    window.__appId = typeof __app_id !== "undefined" ? __app_id : "default-app-id";
+    let parsedConfig = null;
+    try {
+      if (typeof __firebase_config !== "undefined" && __firebase_config) {
+        parsedConfig = typeof __firebase_config === "string"
+          ? JSON.parse(__firebase_config)
+          : __firebase_config;
+      }
+    } catch (parseErr) {
+      parsedConfig = null;
+    }
+    window.__firebaseConfig = parsedConfig;
+    window.__initialAuthToken = typeof __initial_auth_token !== "undefined" ? __initial_auth_token : null;
+    window.__firestoreOps = {
+      initializeApp,
+      getAuth,
+      signInAnonymously,
+      signInWithCustomToken,
+      getFirestore,
+      doc,
+      setDoc,
+      deleteDoc,
+      onSnapshot,
+      collection,
+      getDocs
+    };
+
+    if (typeof initRealtimeCloudSync === "function") {
+      initRealtimeCloudSync();
+    }
+  </script>
+</body>
+</html>

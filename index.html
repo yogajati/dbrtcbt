@@ -764,6 +764,7 @@
     const VALID_CHOICES = ["A", "B", "C"];
     const PROGRESS_CHANNEL_NAME = "cbt_game_of_choice_progress_v1";
     const PROGRESS_STORAGE_KEY = "cbt_game_of_choice_live_submissions_v1";
+    const SESSION_STATE_STORAGE_KEY = "cbt_game_of_choice_active_session_v1";
     const REALTIME_COLLECTION_NAME = "cbt_game_of_choice_rekap";
 
     const state = {
@@ -794,36 +795,103 @@
     let firestoreAuth = null;
     let realtimeAppId = "default-app-id";
     let unsubscribeRealtimeRekap = null;
+    let realtimePushDebounceTimer = null;
+    let pendingRealtimeRecord = null;
+    let realtimePollInterval = null;
     let lastRealtimeWriteAt = 0;
 
-    function getRealtimeCollectionRef() {
-      if (!firestoreDb || !state.realtimeUserId) return null;
-      return window.__firestoreOps.collection(
-        firestoreDb,
-        "artifacts",
-        realtimeAppId,
-        "public",
-        "data",
-        REALTIME_COLLECTION_NAME
-      );
+    /**
+     * Menyimpan sesi aktif ke sessionStorage/localStorage agar refresh di halaman manapun
+     * (login, CBT, hasil siswa, maupun panel guru) tetap bertahan di tampilan yang sama.
+     */
+    function saveActiveSessionSnapshot() {
+      try {
+        const snapshot = {
+          role: state.role,
+          activeNav: state.activeNav,
+          teacherCategoryFilter: state.teacherCategoryFilter,
+          currentQuestionIndex: state.currentQuestionIndex,
+          cbtTimerRemaining: state.cbtTimerRemaining,
+          oneMinuteWarningShown: state.oneMinuteWarningShown,
+          currentStudent: state.currentStudent
+        };
+        const serialized = JSON.stringify(snapshot);
+        window.sessionStorage.setItem(SESSION_STATE_STORAGE_KEY, serialized);
+        window.localStorage.setItem(SESSION_STATE_STORAGE_KEY, serialized);
+      } catch (err) {
+        // Abaikan bila penyimpanan browser dibatasi
+      }
     }
 
-    function getRealtimeDocRef(docId) {
-      if (!firestoreDb || !state.realtimeUserId || !docId) return null;
-      return window.__firestoreOps.doc(
-        firestoreDb,
-        "artifacts",
-        realtimeAppId,
-        "public",
-        "data",
-        REALTIME_COLLECTION_NAME,
-        String(docId)
-      );
+    function restoreActiveSessionSnapshot() {
+      try {
+        const raw =
+          window.sessionStorage.getItem(SESSION_STATE_STORAGE_KEY) ||
+          window.localStorage.getItem(SESSION_STATE_STORAGE_KEY);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object") return false;
+
+        if (parsed.role === "student" || parsed.role === "teacher") {
+          state.role = parsed.role;
+        }
+        if (["login", "cbt", "results", "teacher"].includes(parsed.activeNav)) {
+          state.activeNav = parsed.activeNav;
+        }
+        if (typeof parsed.teacherCategoryFilter === "string" && parsed.teacherCategoryFilter) {
+          state.teacherCategoryFilter = parsed.teacherCategoryFilter;
+        }
+        if (typeof parsed.currentQuestionIndex === "number") {
+          state.currentQuestionIndex = Math.min(
+            QUESTIONS.length - 1,
+            Math.max(0, parsed.currentQuestionIndex)
+          );
+        }
+        if (typeof parsed.cbtTimerRemaining === "number") {
+          state.cbtTimerRemaining = Math.min(
+            QUESTION_DURATION_SEC,
+            Math.max(0, parsed.cbtTimerRemaining)
+          );
+        }
+        state.oneMinuteWarningShown = Boolean(parsed.oneMinuteWarningShown);
+
+        if (parsed.currentStudent && typeof parsed.currentStudent === "object") {
+          state.currentStudent = {
+            id: parsed.currentStudent.id || null,
+            name: String(parsed.currentStudent.name || ""),
+            studentClass: String(parsed.currentStudent.studentClass || ""),
+            absent: String(parsed.currentStudent.absent || ""),
+            answers:
+              parsed.currentStudent.answers && typeof parsed.currentStudent.answers === "object"
+                ? { ...parsed.currentStudent.answers }
+                : {}
+          };
+        }
+
+        // Jika refresh terjadi saat login tetapi role/activeNav belum disetel, tetap di halaman login
+        if (!state.role) {
+          state.activeNav = "login";
+        }
+        return true;
+      } catch (err) {
+        return false;
+      }
     }
 
+    function clearActiveSessionSnapshot() {
+      try {
+        window.sessionStorage.removeItem(SESSION_STATE_STORAGE_KEY);
+        window.localStorage.removeItem(SESSION_STATE_STORAGE_KEY);
+      } catch (err) {
+        // Abaikan bila dibatasi
+      }
+    }
     function mergeSubmissionsList(incomingList) {
       if (!Array.isArray(incomingList)) return;
       const map = new Map();
+      state.submissions.forEach((item) => {
+        if (item && item.id) map.set(item.id, item);
+      });
       incomingList.forEach((item) => {
         if (!item || !item.id) return;
         const existing = map.get(item.id);
@@ -840,28 +908,59 @@
       persistSubmissionsMirror(state.submissions);
     }
 
-    async function pushSubmissionToRealtime(record) {
+    async function flushRealtimeRecordNow(record) {
+      if (!record || !record.id) return;
+      const colRef = getRealtimeCollectionRef();
+      if (!colRef || !state.realtimeReady || !window.__firestoreOps || !window.__firestoreOps.setDoc) {
+        return;
+      }
+      try {
+        const docRef = getRealtimeDocRef(record.id);
+        await window.__firestoreOps.setDoc(docRef, record);
+        lastRealtimeWriteAt = Date.now();
+      } catch (err) {
+        // Fallback sinkronisasi lokal/BroadcastChannel tetap aktif bila koneksi tertunda
+      }
+    }
+
+    function pushSubmissionToRealtime(record, immediate = false) {
       if (!record || !record.id) return;
       const sanitizedRecord = {
         ...record,
         updatedTimestamp: Number(record.updatedTimestamp) || Date.now()
       };
       mergeSubmissionsList([sanitizedRecord]);
+      saveActiveSessionSnapshot();
       if (state.activeNav === "teacher") {
         renderTeacherPanel();
       }
-      lastRealtimeWriteAt = Date.now();
-      const colRef = getRealtimeCollectionRef();
-      if (!colRef || !state.realtimeReady) return;
-      try {
-        const docRef = getRealtimeDocRef(record.id);
-        await window.__firestoreOps.setDoc(docRef, sanitizedRecord);
-      } catch (err) {
-        // Fallback sinkronisasi lokal/BroadcastChannel tetap aktif jika koneksi tertunda
+
+      pendingRealtimeRecord = sanitizedRecord;
+      if (realtimePushDebounceTimer) {
+        clearTimeout(realtimePushDebounceTimer);
+        realtimePushDebounceTimer = null;
+      }
+
+      if (immediate) {
+        const toSend = pendingRealtimeRecord;
+        pendingRealtimeRecord = null;
+        flushRealtimeRecordNow(toSend);
+      } else {
+        // Debounce singkat 120ms agar perubahan cepat (klik nomor/opsi soal) tetap instan tanpa membanjiri tulis
+        realtimePushDebounceTimer = setTimeout(() => {
+          const toSend = pendingRealtimeRecord;
+          pendingRealtimeRecord = null;
+          realtimePushDebounceTimer = null;
+          flushRealtimeRecordNow(toSend);
+        }, 120);
       }
     }
-
     async function clearAllRealtimeSubmissions() {
+      pendingRealtimeRecord = null;
+      if (realtimePushDebounceTimer) {
+        clearTimeout(realtimePushDebounceTimer);
+        realtimePushDebounceTimer = null;
+      }
       const colRef = getRealtimeCollectionRef();
       if (!colRef || !state.realtimeReady) return;
       try {
@@ -873,6 +972,31 @@
         await Promise.all(deletions);
       } catch (err) {
         // Abaikan bila gagal menghapus cloud
+      }
+    }
+
+    async function fetchRealtimeRekapOnce() {
+      const colRef = getRealtimeCollectionRef();
+      if (!colRef || !state.realtimeReady || !window.__firestoreOps || !window.__firestoreOps.getDocs) {
+        return;
+      }
+      try {
+        const snap = await window.__firestoreOps.getDocs(colRef);
+        const docsList = [];
+        snap.forEach((docSnap) => {
+          const data = docSnap.data();
+          if (data && data.id) {
+            docsList.push(data);
+          }
+        });
+        if (docsList.length > 0) {
+          mergeSubmissionsList(docsList);
+          if (state.activeNav === "teacher") {
+            renderTeacherPanel();
+          }
+        }
+      } catch (err) {
+        // Abaikan bila pembacaan sesaat gagal
       }
     }
 
@@ -894,17 +1018,25 @@
               docsList.push(data);
             }
           });
-          if (docsList.length > 0 || !state.submissions.length) {
-            mergeSubmissionsList(docsList);
-          }
+          mergeSubmissionsList(docsList);
           if (state.activeNav === "teacher") {
             renderTeacherPanel();
           }
         },
         () => {
-          // Listener gagal; BroadcastChannel dan storage mirror tetap berjalan
+          // Listener gagal; polling cadangan dan BroadcastChannel tetap berjalan
         }
       );
+
+      // Polling cadangan tiap 1,5 detik saat di Panel Guru agar lintas gadget/PC tetap segar
+      if (realtimePollInterval) {
+        clearInterval(realtimePollInterval);
+      }
+      realtimePollInterval = setInterval(() => {
+        if (state.activeNav === "teacher" && state.realtimeReady && Date.now() - lastRealtimeWriteAt > 400) {
+          fetchRealtimeRekapOnce();
+        }
+      }, 1500);
     }
 
     async function initRealtimeCloudSync() {
@@ -943,31 +1075,13 @@
         state.realtimeReady = true;
         startRealtimeRekapListener();
 
-        // Segera muat dan dengarkan rekap real-time begitu otentikasi siap
-        try {
-          const colRef = getRealtimeCollectionRef();
-          if (colRef && window.__firestoreOps && window.__firestoreOps.getDocs) {
-            const initSnap = await window.__firestoreOps.getDocs(colRef);
-            const initDocs = [];
-            initSnap.forEach((docSnap) => {
-              const d = docSnap.data();
-              if (d && d.id) initDocs.push(d);
-            });
-            if (initDocs.length > 0) {
-              mergeSubmissionsList(initDocs);
-              if (state.activeNav === "teacher") {
-                renderTeacherPanel();
-              }
-            }
-          }
-        } catch (readErr) {
-          // Abaikan bila gagal baca awal, onSnapshot tetap aktif
-        }
+        // Segera tarik data terkini lintas perangkat begitu otentikasi siap
+        await fetchRealtimeRekapOnce();
 
         // Sinkronkan data yang sudah ada di memori/lokal ke koleksi real-time
         if (state.submissions.length > 0) {
           for (const rec of state.submissions) {
-            await pushSubmissionToRealtime(rec);
+            await flushRealtimeRecordNow(rec);
           }
         }
       } catch (err) {
@@ -1277,8 +1391,9 @@
         state.submissions.unshift(record);
       }
 
+      saveActiveSessionSnapshot();
       broadcastSubmissionsSync(state.submissions, false);
-      pushSubmissionToRealtime(record);
+      pushSubmissionToRealtime(record, statusOverride === "Selesai");
       return record;
     }
 
@@ -1304,6 +1419,9 @@
       state.cbtTimerInterval = setInterval(() => {
         if (state.cbtTimerRemaining > 0) {
           state.cbtTimerRemaining -= 1;
+          if (state.cbtTimerRemaining % 5 === 0) {
+            saveActiveSessionSnapshot();
+          }
           if (state.cbtTimerRemaining === 60 && !state.oneMinuteWarningShown) {
             state.oneMinuteWarningShown = true;
             showToast("Peringatan: Sisa waktu pengerjaan soal ini tinggal 1 menit!", "warning");
@@ -1874,6 +1992,7 @@
     }
 
     function renderAll() {
+      saveActiveSessionSnapshot();
       renderNavigation();
       renderCbtQuestion();
       renderCbtNumberGrid();
@@ -1947,6 +2066,7 @@
           saveOrUpdateCurrentSubmission(prev && prev.status === "Selesai" ? "Selesai" : "Sedang Mengerjakan");
         }
         stopCbtTimer();
+        clearActiveSessionSnapshot();
         state.role = null;
         state.activeNav = "login";
         renderAll();
@@ -1998,8 +2118,9 @@
       });
       document.getElementById("new-student-btn").addEventListener("click", async () => {
         const finalRecord = saveOrUpdateCurrentSubmission("Selesai");
-        await pushSubmissionToRealtime(finalRecord);
+        await flushRealtimeRecordNow(finalRecord);
         stopCbtTimer();
+        clearActiveSessionSnapshot();
         state.role = null;
         state.currentStudent = {
           id: null,
@@ -2022,6 +2143,7 @@
       // Tombol Panel Guru
       document.getElementById("teacher-category-filter").addEventListener("change", (e) => {
         state.teacherCategoryFilter = e.target.value || "ALL";
+        saveActiveSessionSnapshot();
         renderTeacherPanel();
       });
       document.getElementById("add-sample-students-btn").addEventListener("click", loadSampleStudents);
@@ -2037,12 +2159,24 @@
     window.addEventListener("DOMContentLoaded", () => {
       try {
         initCrossTabProgressSync();
+        restoreActiveSessionSnapshot();
         bindEvents();
         updateTimerUI();
         renderAll();
+        if (state.activeNav === "cbt" && state.role === "student") {
+          startCbtTimer();
+        }
         initRealtimeCloudSync();
       } catch (err) {
         showToast("Gagal memuat aplikasi: " + err.message, "error");
+      }
+    });
+
+    window.addEventListener("beforeunload", () => {
+      saveActiveSessionSnapshot();
+      if (state.role === "student" && state.currentStudent && state.currentStudent.id) {
+        const prev = state.submissions.find((s) => s.id === state.currentStudent.id);
+        saveOrUpdateCurrentSubmission(prev && prev.status === "Selesai" ? "Selesai" : "Sedang Mengerjakan");
       }
     });
   </script>

@@ -6,6 +6,8 @@
   <title>CBT Game of Choice</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Memuat konfigurasi eksternal secara opsional bila berkas firebase-config.js tersedia di repositori -->
+  <script src="./firebase-config.js" onerror="window.__externalFirebaseConfigMissing = true;"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -48,7 +50,7 @@
               Game of Choice
             </h1>
             <p id="header-subtitle" class="text-[11px] sm:text-xs text-slate-500 leading-tight truncate">
-              CBT Individu • 20 Soal • 3 Menit/Soal
+              CBT Individu • 20 Soal • 5 Menit/Soal
             </p>
           </div>
         </div>
@@ -60,7 +62,7 @@
         <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <div id="global-timer-badge" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 font-mono text-xs sm:text-sm font-bold">
             <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span id="header-timer-text">03:00</span>
+            <span id="header-timer-text">05:00</span>
           </div>
           <button type="button" id="logout-btn" class="hidden px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-bold transition">
             Keluar
@@ -81,7 +83,7 @@
             Silakan Login untuk Melanjutkan
           </h2>
           <p class="text-xs sm:text-base text-indigo-100 leading-relaxed">
-            Masuk sebagai <strong>Siswa</strong> untuk mengerjakan 20 soal (durasi 3 menit/soal) dan melihat kategori hasil di bagian akhir, atau masuk sebagai <strong>Guru</strong> untuk memantau progres pengerjaan, skor siswa, dan grafik.
+            Masuk sebagai <strong>Siswa</strong> untuk mengerjakan 20 soal (durasi 5 menit/soal) dan melihat kategori hasil di bagian akhir, atau masuk sebagai <strong>Guru</strong> untuk memantau progres pengerjaan, skor siswa, dan grafik.
           </p>
         </div>
 
@@ -91,7 +93,7 @@
             <div class="flex items-center justify-between gap-2">
               <h3 class="text-base sm:text-lg font-extrabold text-indigo-600">Login Siswa</h3>
               <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700">
-                20 Soal • 3m/Soal
+                20 Soal • 5m/Soal
               </span>
             </div>
             <div>
@@ -105,7 +107,7 @@
                 <label for="student-class-input" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
                   Kelas *
                 </label>
-                <input id="student-class-input" type="text" required placeholder="VIII-A" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm sm:text-base font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <input id="student-class-input" type="text" required placeholder="8A" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm sm:text-base font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
               </div>
               <div>
                 <label for="student-absent-input" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
@@ -166,10 +168,10 @@
             </div>
           </div>
 
-          <!-- Timer 3 Menit (Tanpa Pengaturan atau Jeda Timer) -->
+          <!-- Timer 5 Menit (Tanpa Pengaturan atau Jeda Timer) -->
           <div id="cbt-timer-box" class="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 font-mono text-sm sm:text-base font-extrabold shrink-0">
             <span>⏱</span>
-            <span id="cbt-timer-display">03:00</span>
+            <span id="cbt-timer-display">05:00</span>
           </div>
         </div>
 
@@ -760,7 +762,7 @@
     ];
 
     const INITIAL_POINT = 50;
-    const QUESTION_DURATION_SEC = 180; // 3 menit per pertanyaan
+    const QUESTION_DURATION_SEC = 300; // 5 menit per pertanyaan
     const VALID_CHOICES = ["A", "B", "C"];
     const PROGRESS_CHANNEL_NAME = "cbt_game_of_choice_progress_v1";
     const PROGRESS_STORAGE_KEY = "cbt_game_of_choice_live_submissions_v1";
@@ -787,7 +789,8 @@
       scoresChart: null,
       oneMinuteWarningShown: false,
       realtimeReady: false,
-      realtimeUserId: null
+      realtimeUserId: null,
+      realtimeInitPromise: null
     };
 
     let progressChannel = null;
@@ -799,6 +802,20 @@
     let pendingRealtimeRecord = null;
     let realtimePollInterval = null;
     let lastRealtimeWriteAt = 0;
+
+    /**
+     * Mengambil konfigurasi Firebase aktif dari runtime global atau berkas eksternal (firebase-config.js)
+     * tanpa menanamkan kredensial/konfigurasi di dalam index.html.
+     */
+    function resolveFirebaseConfig() {
+      if (isValidFirebaseConfig(window.__firebaseConfig)) {
+        return window.__firebaseConfig;
+      }
+      if (isValidFirebaseConfig(window.FIREBASE_CONFIG)) {
+        return window.FIREBASE_CONFIG;
+      }
+      return null;
+    }
 
     /**
      * Menyimpan sesi aktif ke sessionStorage/localStorage agar refresh di halaman manapun
@@ -886,6 +903,57 @@
         // Abaikan bila dibatasi
       }
     }
+
+    /**
+     * Mengembalikan referensi koleksi Firestore untuk sinkronisasi rekap real-time,
+     * atau mengembalikan null bila konfigurasi/operasi Firestore belum tersedia.
+     */
+    function getRealtimeCollectionRef() {
+      try {
+        if (
+          !firestoreDb ||
+          !window.__firestoreOps ||
+          typeof window.__firestoreOps.collection !== "function"
+        ) {
+          return null;
+        }
+        const safeAppId = String(realtimeAppId || "default-app-id")
+          .trim()
+          .replace(/[^a-zA-Z0-9_-]/g, "_");
+        return window.__firestoreOps.collection(
+          firestoreDb,
+          "artifacts",
+          safeAppId || "default-app-id",
+          "public",
+          "data",
+          REALTIME_COLLECTION_NAME
+        );
+      } catch (err) {
+        return null;
+      }
+    }
+
+    /**
+     * Mengembalikan referensi dokumen Firestore berdasarkan ID submission siswa.
+     */
+    function getRealtimeDocRef(docId) {
+      try {
+        const colRef = getRealtimeCollectionRef();
+        const safeDocId = String(docId || "").trim().replace(/\//g, "_");
+        if (
+          !colRef ||
+          !safeDocId ||
+          !window.__firestoreOps ||
+          typeof window.__firestoreOps.doc !== "function"
+        ) {
+          return null;
+        }
+        return window.__firestoreOps.doc(colRef, safeDocId);
+      } catch (err) {
+        return null;
+      }
+    }
+
     function mergeSubmissionsList(incomingList) {
       if (!Array.isArray(incomingList)) return;
       const map = new Map();
@@ -909,17 +977,30 @@
     }
 
     async function flushRealtimeRecordNow(record) {
-      if (!record || !record.id) return;
-      const colRef = getRealtimeCollectionRef();
-      if (!colRef || !state.realtimeReady || !window.__firestoreOps || !window.__firestoreOps.setDoc) {
-        return;
+      if (!record || !record.id) return false;
+      if (!state.realtimeReady && typeof initRealtimeCloudSync === "function") {
+        await initRealtimeCloudSync();
+      }
+      const docRef = getRealtimeDocRef(record.id);
+      if (
+        !docRef ||
+        !state.realtimeReady ||
+        !window.__firestoreOps ||
+        typeof window.__firestoreOps.setDoc !== "function"
+      ) {
+        return false;
       }
       try {
-        const docRef = getRealtimeDocRef(record.id);
-        await window.__firestoreOps.setDoc(docRef, record);
+        const payload = {
+          ...record,
+          updatedTimestamp: Number(record.updatedTimestamp) || Date.now()
+        };
+        await window.__firestoreOps.setDoc(docRef, payload, { merge: true });
         lastRealtimeWriteAt = Date.now();
+        return true;
       } catch (err) {
         // Fallback sinkronisasi lokal/BroadcastChannel tetap aktif bila koneksi tertunda
+        return false;
       }
     }
 
@@ -955,6 +1036,7 @@
         }, 120);
       }
     }
+
     async function clearAllRealtimeSubmissions() {
       pendingRealtimeRecord = null;
       if (realtimePushDebounceTimer) {
@@ -962,22 +1044,41 @@
         realtimePushDebounceTimer = null;
       }
       const colRef = getRealtimeCollectionRef();
-      if (!colRef || !state.realtimeReady) return;
+      if (
+        !colRef ||
+        !state.realtimeReady ||
+        !window.__firestoreOps ||
+        typeof window.__firestoreOps.getDocs !== "function" ||
+        typeof window.__firestoreOps.deleteDoc !== "function"
+      ) {
+        return;
+      }
       try {
         const snap = await window.__firestoreOps.getDocs(colRef);
         const deletions = [];
         snap.forEach((docSnap) => {
-          deletions.push(window.__firestoreOps.deleteDoc(docSnap.ref));
+          if (docSnap && docSnap.ref) {
+            deletions.push(window.__firestoreOps.deleteDoc(docSnap.ref));
+          }
         });
         await Promise.all(deletions);
+        lastRealtimeWriteAt = Date.now();
       } catch (err) {
         // Abaikan bila gagal menghapus cloud
       }
     }
 
     async function fetchRealtimeRekapOnce() {
+      if (!state.realtimeReady && typeof initRealtimeCloudSync === "function") {
+        await initRealtimeCloudSync();
+      }
       const colRef = getRealtimeCollectionRef();
-      if (!colRef || !state.realtimeReady || !window.__firestoreOps || !window.__firestoreOps.getDocs) {
+      if (
+        !colRef ||
+        !state.realtimeReady ||
+        !window.__firestoreOps ||
+        typeof window.__firestoreOps.getDocs !== "function"
+      ) {
         return;
       }
       try {
@@ -985,8 +1086,11 @@
         const docsList = [];
         snap.forEach((docSnap) => {
           const data = docSnap.data();
-          if (data && data.id) {
-            docsList.push(data);
+          if (data && (data.id || docSnap.id)) {
+            docsList.push({
+              ...data,
+              id: data.id || docSnap.id
+            });
           }
         });
         if (docsList.length > 0) {
@@ -1002,7 +1106,14 @@
 
     function startRealtimeRekapListener() {
       const colRef = getRealtimeCollectionRef();
-      if (!colRef || !state.realtimeReady) return;
+      if (
+        !colRef ||
+        !state.realtimeReady ||
+        !window.__firestoreOps ||
+        typeof window.__firestoreOps.onSnapshot !== "function"
+      ) {
+        return;
+      }
       if (typeof unsubscribeRealtimeRekap === "function") {
         unsubscribeRealtimeRekap();
         unsubscribeRealtimeRekap = null;
@@ -1014,8 +1125,11 @@
           const docsList = [];
           snapshot.forEach((docSnap) => {
             const data = docSnap.data();
-            if (data && data.id) {
-              docsList.push(data);
+            if (data && (data.id || docSnap.id)) {
+              docsList.push({
+                ...data,
+                id: data.id || docSnap.id
+              });
             }
           });
           mergeSubmissionsList(docsList);
@@ -1033,60 +1147,93 @@
         clearInterval(realtimePollInterval);
       }
       realtimePollInterval = setInterval(() => {
-        if (state.activeNav === "teacher" && state.realtimeReady && Date.now() - lastRealtimeWriteAt > 400) {
+        if (
+          state.activeNav === "teacher" &&
+          state.realtimeReady &&
+          Date.now() - lastRealtimeWriteAt > 400
+        ) {
           fetchRealtimeRekapOnce();
         }
       }, 1500);
     }
 
     async function initRealtimeCloudSync() {
-      try {
-        if (typeof window.__firebaseConfig === "undefined" || !window.__firebaseConfig) {
-          return;
-        }
-        const {
-          initializeApp,
-          getAuth,
-          signInAnonymously,
-          signInWithCustomToken,
-          getFirestore
-        } = window.__firebaseOps || {};
-
-        if (!initializeApp || !getAuth || !getFirestore) return;
-
-        realtimeAppId = typeof window.__appId !== "undefined" && window.__appId
-          ? String(window.__appId)
-          : "default-app-id";
-
-        const app = initializeApp(window.__firebaseConfig);
-        firestoreAuth = getAuth(app);
-        firestoreDb = getFirestore(app);
-
-        if (typeof window.__initialAuthToken !== "undefined" && window.__initialAuthToken && signInWithCustomToken) {
-          await signInWithCustomToken(firestoreAuth, window.__initialAuthToken);
-        } else if (signInAnonymously) {
-          await signInAnonymously(firestoreAuth);
-        }
-
-        const uid = firestoreAuth.currentUser ? firestoreAuth.currentUser.uid : null;
-        if (!uid) return;
-
-        state.realtimeUserId = uid;
-        state.realtimeReady = true;
-        startRealtimeRekapListener();
-
-        // Segera tarik data terkini lintas perangkat begitu otentikasi siap
-        await fetchRealtimeRekapOnce();
-
-        // Sinkronkan data yang sudah ada di memori/lokal ke koleksi real-time
-        if (state.submissions.length > 0) {
-          for (const rec of state.submissions) {
-            await flushRealtimeRecordNow(rec);
-          }
-        }
-      } catch (err) {
-        state.realtimeReady = false;
+      if (state.realtimeInitPromise) {
+        return state.realtimeInitPromise;
       }
+
+      state.realtimeInitPromise = (async () => {
+        try {
+          const activeConfig = resolveFirebaseConfig();
+          if (!activeConfig || !window.__firestoreOps) {
+            return;
+          }
+
+          const {
+            initializeApp,
+            getAuth,
+            signInAnonymously,
+            signInWithCustomToken,
+            getFirestore
+          } = window.__firestoreOps;
+
+          if (
+            typeof initializeApp !== "function" ||
+            typeof getAuth !== "function" ||
+            typeof getFirestore !== "function"
+          ) {
+            return;
+          }
+
+          realtimeAppId =
+            typeof window.__appId !== "undefined" && window.__appId
+              ? String(window.__appId)
+              : activeConfig.projectId
+              ? `app-${activeConfig.projectId}`
+              : "default-app-id";
+
+          const app = initializeApp(activeConfig);
+          firestoreAuth = getAuth(app);
+          firestoreDb = getFirestore(app);
+
+          // Langkah 1: Autentikasi selesai sebelum operasi Firestore dijalankan
+          if (
+            typeof window.__initialAuthToken !== "undefined" &&
+            window.__initialAuthToken &&
+            typeof signInWithCustomToken === "function"
+          ) {
+            await signInWithCustomToken(firestoreAuth, window.__initialAuthToken);
+          } else if (typeof signInAnonymously === "function") {
+            await signInAnonymously(firestoreAuth);
+          }
+
+          const uid = firestoreAuth.currentUser ? firestoreAuth.currentUser.uid : null;
+          if (!uid) {
+            state.realtimeReady = false;
+            return;
+          }
+
+          state.realtimeUserId = uid;
+          state.realtimeReady = true;
+
+          // Langkah 2: Pasang listener real-time & ambil data awal
+          startRealtimeRekapListener();
+          await fetchRealtimeRekapOnce();
+
+          // Langkah 3: Dorong data yang sudah ada di memori/lokal ke Firestore
+          if (state.submissions.length > 0) {
+            for (const rec of state.submissions) {
+              await flushRealtimeRecordNow(rec);
+            }
+          }
+        } catch (err) {
+          state.realtimeReady = false;
+        } finally {
+          state.realtimeInitPromise = null;
+        }
+      })();
+
+      return state.realtimeInitPromise;
     }
 
     /**
@@ -1435,7 +1582,7 @@
             resetCbtTimer(true);
             renderCbtQuestion();
             renderCbtNumberGrid();
-            showToast("Waktu 3 menit habis, otomatis lanjut ke soal berikutnya.", "warning");
+            showToast("Waktu 5 menit habis, otomatis lanjut ke soal berikutnya.", "warning");
           } else {
             const firstUnanswered = findFirstUnansweredQuestionIndex();
             if (firstUnanswered !== -1) {
@@ -1450,7 +1597,7 @@
             saveOrUpdateCurrentSubmission("Selesai");
             state.activeNav = "results";
             renderAll();
-            showToast("Waktu 3 menit habis! Hasil kategori ditampilkan.", "warning");
+            showToast("Waktu 5 menit habis! Hasil kategori ditampilkan.", "warning");
           }
         }
       }, 1000);
@@ -1915,10 +2062,10 @@
 
     function loadSampleStudents() {
       const samplePresets = [
-        { name: "Nadia Putri", studentClass: "VIII-A", absent: "05", status: "Selesai", currentQuestionNumber: 20, answers: { 1: "C", 2: "C", 3: "C", 4: "C", 5: "C", 6: "C", 7: "C", 8: "C", 9: "C", 10: "C", 11: "C", 12: "C", 13: "C", 14: "C", 15: "C", 16: "C", 17: "C", 18: "C", 19: "C", 20: "C" } },
-        { name: "Bima Sakti", studentClass: "VIII-A", absent: "08", status: "Sedang Mengerjakan", currentQuestionNumber: 12, answers: { 1: "A", 2: "A", 3: "A", 4: "A", 5: "A", 6: "A", 7: "A", 8: "A", 9: "A", 10: "A" } },
-        { name: "Citra Lestari", studentClass: "VIII-B", absent: "11", status: "Selesai", currentQuestionNumber: 20, answers: { 1: "B", 2: "B", 3: "B", 4: "B", 5: "B", 6: "B", 7: "A", 8: "B", 9: "B", 10: "B", 11: "A", 12: "B", 13: "A", 14: "A", 15: "B", 16: "A", 17: "A", 18: "A", 19: "A", 20: "A" } },
-        { name: "Dimas Aditya", studentClass: "VIII-B", absent: "14", status: "Sedang Mengerjakan", currentQuestionNumber: 6, answers: { 1: "C", 2: "B", 3: "C", 4: "B" } }
+        { name: "Nadia Putri", studentClass: "8A", absent: "05", status: "Selesai", currentQuestionNumber: 20, answers: { 1: "C", 2: "C", 3: "C", 4: "C", 5: "C", 6: "C", 7: "C", 8: "C", 9: "C", 10: "C", 11: "C", 12: "C", 13: "C", 14: "C", 15: "C", 16: "C", 17: "C", 18: "C", 19: "C", 20: "C" } },
+        { name: "Bima Sakti", studentClass: "8A", absent: "08", status: "Sedang Mengerjakan", currentQuestionNumber: 12, answers: { 1: "A", 2: "A", 3: "A", 4: "A", 5: "A", 6: "A", 7: "A", 8: "A", 9: "A", 10: "A" } },
+        { name: "Citra Lestari", studentClass: "8B", absent: "11", status: "Selesai", currentQuestionNumber: 20, answers: { 1: "B", 2: "B", 3: "B", 4: "B", 5: "B", 6: "B", 7: "A", 8: "B", 9: "B", 10: "B", 11: "A", 12: "B", 13: "A", 14: "A", 15: "B", 16: "A", 17: "A", 18: "A", 19: "A", 20: "A" } },
+        { name: "Dimas Aditya", studentClass: "8B", absent: "14", status: "Sedang Mengerjakan", currentQuestionNumber: 6, answers: { 1: "C", 2: "B", 3: "C", 4: "B" } }
       ];
 
       const sampleRecords = samplePresets.map((preset, idx) => {
@@ -2033,7 +2180,7 @@
         saveOrUpdateCurrentSubmission("Sedang Mengerjakan");
         resetCbtTimer(true);
         renderAll();
-        showToast(`Selamat datang, ${nameVal}! Durasi 3 menit per soal.`, "info");
+        showToast(`Selamat datang, ${nameVal}! Durasi 5 menit per soal.`, "info");
       });
 
       // Login Guru -> langsung masuk ke Panel Guru
@@ -2200,6 +2347,8 @@
         parsedConfig = typeof __firebase_config === "string"
           ? JSON.parse(__firebase_config)
           : __firebase_config;
+      } else if (window.FIREBASE_CONFIG && isValidFirebaseConfig(window.FIREBASE_CONFIG)) {
+        parsedConfig = window.FIREBASE_CONFIG;
       }
     } catch (parseErr) {
       parsedConfig = null;

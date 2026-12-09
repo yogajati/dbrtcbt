@@ -338,12 +338,13 @@
             </div>
           </div>
           <div class="overflow-x-auto cbt-scroll">
-            <table class="w-full text-left border-collapse min-w-[920px]">
+            <table class="w-full text-left border-collapse min-w-[1040px]">
               <thead>
                 <tr class="bg-slate-100 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-600">
                   <th class="py-3 px-3.5 sm:px-4">No</th>
                   <th class="py-3 px-3.5 sm:px-4">Nama Siswa</th>
                   <th class="py-3 px-3.5 sm:px-4">Kelas / Absen</th>
+                  <th class="py-3 px-3.5 sm:px-4">Tanggal Pengerjaan</th>
                   <th class="py-3 px-3.5 sm:px-4">Status &amp; Progres</th>
                   <th class="py-3 px-3.5 sm:px-4 text-center">Dijawab</th>
                   <th class="py-3 px-3.5 sm:px-4 text-center">Akademis</th>
@@ -1390,6 +1391,26 @@
       return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
     }
 
+    /**
+     * Memformat tanggal dan jam pengerjaan agar pengerjaan pada hari/tanggal berbeda mudah dibedakan.
+     */
+    function formatWorkDate(timestampOrDate) {
+      const dateObj = timestampOrDate instanceof Date
+        ? timestampOrDate
+        : new Date(Number(timestampOrDate) || Date.now());
+      const validDate = Number.isNaN(dateObj.getTime()) ? new Date() : dateObj;
+      const datePart = validDate.toLocaleDateString("id-ID", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric"
+      });
+      const timePart = validDate.toLocaleTimeString("id-ID", {
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+      return `${datePart} • ${timePart}`;
+    }
+
     function classifyStudentProfile(scores) {
       const { akademis, sosial, mental, grandTotal } = scores;
       const spread = Math.max(akademis, sosial, mental) - Math.min(akademis, sosial, mental);
@@ -1512,11 +1533,13 @@
           );
 
       const nowTs = Date.now();
+      const workDateLabel = (prevRecord && prevRecord.workDate) || formatWorkDate(nowTs);
       const record = {
         id: state.currentStudent.id,
         name,
         studentClass,
         absent,
+        workDate: workDateLabel,
         answers: { ...state.currentStudent.answers },
         status,
         currentQuestionNumber: status === "Selesai" ? QUESTIONS.length : activeQuestionNumber,
@@ -1986,7 +2009,7 @@
         if (allList.length === 0) {
           tbodyEl.innerHTML = `
             <tr>
-              <td colspan="10" class="py-10 px-4 text-center text-sm text-slate-500">
+              <td colspan="11" class="py-10 px-4 text-center text-sm text-slate-500">
                 Belum ada data pengerjaan siswa. Saat siswa mulai login dan mengerjakan, progresnya langsung tampil di sini, atau klik <strong>+ Muat Contoh Siswa</strong>.
               </td>
             </tr>
@@ -1994,7 +2017,7 @@
         } else if (filteredList.length === 0) {
           tbodyEl.innerHTML = `
             <tr>
-              <td colspan="10" class="py-10 px-4 text-center text-sm text-slate-500">
+              <td colspan="11" class="py-10 px-4 text-center text-sm text-slate-500">
                 Tidak ada siswa yang masuk pada kategori terpilih. Pilih <strong>Semua Kategori</strong> untuk menampilkan seluruh peserta.
               </td>
             </tr>
@@ -2008,6 +2031,7 @@
               const pTitle = item.profile && item.profile.title ? item.profile.title : "-";
               const isDone = item.status === "Selesai";
               const qNum = Math.min(QUESTIONS.length, Math.max(1, Number(item.currentQuestionNumber) || 1));
+              const workDateText = item.workDate || formatWorkDate(item.updatedTimestamp);
               const pct = isDone
                 ? 100
                 : Math.min(
@@ -2029,6 +2053,7 @@
                   <td class="py-3.5 px-4 font-semibold text-slate-500">${index + 1}</td>
                   <td class="py-3.5 px-4 font-bold">${escapeHtml(item.name)}</td>
                   <td class="py-3.5 px-4 text-slate-600">${escapeHtml(item.studentClass)} / ${escapeHtml(item.absent)}</td>
+                  <td class="py-3.5 px-4 text-slate-600 whitespace-nowrap font-medium">${escapeHtml(workDateText)}</td>
                   <td class="py-3.5 px-4 min-w-[180px]">
                     <div class="flex items-center justify-between gap-2 mb-1">
                       <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold border ${statusBadgeClass}">
@@ -2078,6 +2103,7 @@
           name: preset.name,
           studentClass: preset.studentClass,
           absent: preset.absent,
+          workDate: formatWorkDate(sampleTs - idx * 86400000),
           answers: preset.answers,
           status: preset.status,
           currentQuestionNumber: preset.currentQuestionNumber,
@@ -2106,12 +2132,13 @@
         const sourceList = activeFilter === "ALL"
           ? state.submissions
           : state.submissions.filter((r) => r && r.profile && r.profile.code === activeFilter);
-        const headers = ["No", "Nama Siswa", "Kelas", "Absen", "Status Progres", "Progres (%)", "Dijawab", "Akademis", "Sosial", "Mental", "Total Skor", "Kategori"];
+        const headers = ["No", "Nama Siswa", "Kelas", "Absen", "Tanggal Pengerjaan", "Status Progres", "Progres (%)", "Dijawab", "Akademis", "Sosial", "Mental", "Total Skor", "Kategori"];
         const rows = sourceList.map((r, i) => [
           i + 1,
           `"${String(r.name || "").replace(/"/g, '""')}"`,
           `"${String(r.studentClass || "").replace(/"/g, '""')}"`,
           `"${String(r.absent || "").replace(/"/g, '""')}"`,
+          `"${String(r.workDate || formatWorkDate(r.updatedTimestamp)).replace(/"/g, '""')}"`,
           `"${String(r.status || "Sedang Mengerjakan").replace(/"/g, '""')}"`,
           `${r.progressPct || 0}%`,
           `${r.answeredCount}/${QUESTIONS.length}`,

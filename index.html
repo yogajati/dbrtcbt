@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -50,7 +51,7 @@
               Game of Choice
             </h1>
             <p id="header-subtitle" class="text-[11px] sm:text-xs text-slate-500 leading-tight truncate">
-              CBT Individu • 20 Soal • 5 Menit/Soal
+              CBT Individu • 10 Soal • 3 Menit/Soal
             </p>
           </div>
         </div>
@@ -62,7 +63,7 @@
         <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <div id="global-timer-badge" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 font-mono text-xs sm:text-sm font-bold">
             <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span id="header-timer-text">05:00</span>
+            <span id="header-timer-text">03:00</span>
           </div>
           <button type="button" id="logout-btn" class="hidden px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-bold transition">
             Keluar
@@ -83,7 +84,7 @@
             Silakan Login untuk Melanjutkan
           </h2>
           <p class="text-xs sm:text-base text-indigo-100 leading-relaxed">
-            Masuk sebagai <strong>Siswa</strong> untuk mengerjakan 20 soal (durasi 5 menit/soal) dan melihat kategori hasil di bagian akhir, atau masuk sebagai <strong>Guru</strong> untuk memantau progres pengerjaan, skor siswa, dan grafik.
+            Masuk sebagai <strong>Siswa</strong> untuk mengerjakan 10 soal (durasi 3 menit/soal) dan melihat kategori hasil di bagian akhir, atau masuk sebagai <strong>Guru</strong> untuk memantau progres pengerjaan, skor siswa, dan grafik.
           </p>
         </div>
 
@@ -93,7 +94,7 @@
             <div class="flex items-center justify-between gap-2">
               <h3 class="text-base sm:text-lg font-extrabold text-indigo-600">Login Siswa</h3>
               <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700">
-                20 Soal • 5m/Soal
+                10 Soal • 3m/Soal
               </span>
             </div>
             <div>
@@ -164,14 +165,14 @@
               <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
                 Progress Jawaban
               </span>
-              <span id="cbt-progress-label" class="text-xs sm:text-sm font-bold">0 / 20 Soal Terjawab</span>
+              <span id="cbt-progress-label" class="text-xs sm:text-sm font-bold">0 / 10 Soal Terjawab</span>
             </div>
           </div>
 
-          <!-- Timer 5 Menit (Tanpa Pengaturan atau Jeda Timer) -->
+          <!-- Timer 3 Menit (Tanpa Pengaturan atau Jeda Timer) -->
           <div id="cbt-timer-box" class="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 font-mono text-sm sm:text-base font-extrabold shrink-0">
             <span>⏱</span>
-            <span id="cbt-timer-display">05:00</span>
+            <span id="cbt-timer-display">03:00</span>
           </div>
         </div>
 
@@ -218,11 +219,11 @@
           <div class="lg:col-span-4 space-y-4 sm:space-y-5">
             <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
               <div class="flex items-center justify-between">
-                <h3 class="font-bold text-sm sm:text-base">Navigasi 20 Soal CBT</h3>
+                <h3 class="font-bold text-sm sm:text-base">Navigasi 10 Soal CBT</h3>
                 <span class="text-xs text-slate-500">Ketuk nomor</span>
               </div>
 
-              <div id="cbt-number-grid" class="grid grid-cols-5 sm:grid-cols-10 lg:grid-cols-5 gap-2"></div>
+              <div id="cbt-number-grid" class="grid grid-cols-5 gap-2"></div>
 
               <div class="pt-3 border-t border-slate-200 grid grid-cols-3 gap-2 text-[11px] font-medium text-slate-600">
                 <div class="flex items-center gap-1.5">
@@ -300,7 +301,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
           <div class="lg:col-span-5 rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm space-y-2.5 sm:space-y-3">
             <h3 class="font-bold text-sm sm:text-base">Grafik Distribusi Kategori Siswa</h3>
-            <p class="text-xs text-slate-500">Jumlah siswa per kategori profil hasil 20 soal.</p>
+            <p class="text-xs text-slate-500">Jumlah siswa per kategori profil hasil 10 soal.</p>
             <div class="h-56 sm:h-64 relative">
               <canvas id="chart-category-dist"></canvas>
             </div>
@@ -365,18 +366,21 @@
   <script>
     /**
      * =========================================================================
-     * DATA PERTANYAAN GAME OF CHOICE (20 SOAL DILEMATIS KONTEKS KELAS 8 SMP 2026)
-     * Penskoran per soal (Skor awal tiap aspek: 50; 20 soal):
-     * - Opsi A, B, dan C masing-masing memiliki konsekuensi dilematis nyata
-     *   pada aspek Akademis, Sosial, dan Mental.
-     * - Rentang tiap aspek setelah 20 soal: sekitar 10 hingga 120.
-     * - Rentang Grand Total (Akademis + Sosial + Mental): sekitar 100 hingga 270.
+     * DATA PERTANYAAN GAME OF CHOICE (10 SOAL DILEMATIS KONTEKS KELAS 8 SMP 2026)
+     * Penskoran per soal (Skor awal tiap aspek: 50; 10 soal):
+     * - Opsi A, B, dan C dirancang agar terdistribusi merata dan proporsional
+     *   ke dalam kategori utama yang ada:
+     *   1. The Balanced Leaders (keseimbangan Akademis, Sosial, Mental & total kuat)
+     *   2. The Safe Players (kompromi/zona aman moderat dengan selisih terkendali)
+     *   3. Kelompok Kurang Berhasil -> terbagi pada:
+     *      - The Social Victim (dorongan sosial dominan atas akademis & mental)
+     *      - The Burnout Zombie (tekanan/target akademis dominan atas mental & sosial)
      *
-     * Batas Kategori Hasil:
-     * 1. The Balanced Leaders: grandTotal >= 175 DAN selisih aspek tertinggi-terendah <= 28
-     * 2. The Social Victim: (sosial - akademis) >= 25 DAN sosial >= mental
-     * 3. The Burnout Zombie: (akademis - mental) >= 25 DAN (akademis - sosial) >= 20
-     * 4. The Safe Players: kondisi lain (pola kompromi/aman dengan selisih di luar batas di atas)
+     * Batas Kategori Hasil (dikalibrasi untuk 10 soal, skor awal 50 per aspek):
+     * 1. The Balanced Leaders: grandTotal >= 172 DAN selisih aspek tertinggi-terendah <= 20
+     * 2. The Social Victim: (sosial - akademis) >= 22 DAN sosial >= mental
+     * 3. The Burnout Zombie: (akademis - mental) >= 22 DAN (akademis - sosial) >= 18
+     * 4. The Safe Players: kondisi lain (pola kompromi/aman di luar batas di atas)
      * =========================================================================
      */
     const QUESTIONS = [
@@ -395,7 +399,7 @@
           },
           C: {
             label: "Membagi waktu secara tegas: menemani ngobrol 25 menit lalu berpamitan untuk belajar, sehingga kedua sisi sama-sama tidak terpenuhi maksimal.",
-            delta: { akademis: +3, sosial: +3, mental: +2 }
+            delta: { akademis: +4, sosial: +4, mental: +3 }
           }
         }
       },
@@ -406,15 +410,15 @@
         options: {
           A: {
             label: "Menghalangi pandangan pengawas sejenak agar temanmu sempat melihat catatan dan terhindar dari nilai nol, meski hati nuranimu merasa tidak tenang.",
-            delta: { akademis: -8, sosial: +10, mental: -8 }
+            delta: { akademis: -8, sosial: +11, mental: -8 }
           },
           B: {
             label: "Menolak keras dan menggeser posisi duduk agar tidak terlibat kecurangan, meski teman sebangkumu marah dan mendiamkanmu setelah ujian.",
-            delta: { akademis: +10, sosial: -12, mental: -2 }
+            delta: { akademis: +11, sosial: -11, mental: -3 }
           },
           C: {
             label: "Menolak menyalin atau menutupi catatan, lalu menawarkan diri mengajari ulang materinya setelah jam ujian selesai.",
-            delta: { akademis: +5, sosial: -2, mental: +4 }
+            delta: { akademis: +5, sosial: +2, mental: +4 }
           }
         }
       },
@@ -429,11 +433,11 @@
           },
           B: {
             label: "Memaksakan ikut rapat penuh meski kepala pusing dan mata mengantuk agar tugas kelompok selesai dan teman-teman tidak kesal.",
-            delta: { akademis: +10, sosial: +6, mental: -12 }
+            delta: { akademis: +11, sosial: +5, mental: -12 }
           },
           C: {
             label: "Ikut 30 menit pertama untuk menyepakati pembagian slide lalu beristirahat dan menyelesaikannya di Minggu pagi.",
-            delta: { akademis: +4, sosial: +2, mental: +3 }
+            delta: { akademis: +4, sosial: +3, mental: +4 }
           }
         }
       },
@@ -444,15 +448,15 @@
         options: {
           A: {
             label: "Ikut menggunakan kunci jawaban tersebut agar nilai tidak tertinggal dan tetap kompak dengan alur kelas, meski merasa bergantung pada jalan pintas.",
-            delta: { akademis: -6, sosial: +10, mental: -8 }
+            delta: { akademis: -7, sosial: +11, mental: -8 }
           },
           B: {
             label: "Menutup grup obrolan dan mengerjakan seluruh soal dengan kemampuan sendiri, meski nilai akhir yang muncul jauh di bawah teman-teman.",
-            delta: { akademis: +8, sosial: -10, mental: +6 }
+            delta: { akademis: +9, sosial: -10, mental: +5 }
           },
           C: {
             label: "Mengerjakan sendiri dahulu lalu mengecek konsep yang membingungkan setelah kuis usai tanpa menyalin jawaban siap pakai.",
-            delta: { akademis: +6, sosial: -3, mental: +4 }
+            delta: { akademis: +5, sosial: +1, mental: +4 }
           }
         }
       },
@@ -463,15 +467,15 @@
         options: {
           A: {
             label: "Diam menunduk menerima teguran di depan kelas agar suasana tidak memanas dan terhindar dari konflik terbuka dengan guru.",
-            delta: { akademis: -4, sosial: +4, mental: -10 }
+            delta: { akademis: -5, sosial: +5, mental: -10 }
           },
           B: {
             label: "Menyela secara lugas di depan kelas untuk menjelaskan posisi berkas dan meminta pengecekan ulang, meski berisiko dianggap menantang.",
-            delta: { akademis: +8, sosial: -8, mental: +4 }
+            delta: { akademis: +9, sosial: -8, mental: +3 }
           },
           C: {
             label: "Menahan diri saat di kelas lalu menemui guru secara sopan setelah jam pelajaran berakhir sambil menunjukkan bukti catatan.",
-            delta: { akademis: +7, sosial: +2, mental: +5 }
+            delta: { akademis: +5, sosial: +3, mental: +4 }
           }
         }
       },
@@ -486,11 +490,11 @@
           },
           B: {
             label: "Masuk kelas remedial penuh untuk mengejar ketuntasan nilai akademis, meski tim harus bermain tanpa formasi lengkap besok.",
-            delta: { akademis: +12, sosial: -10, mental: -3 }
+            delta: { akademis: +12, sosial: -10, mental: -4 }
           },
           C: {
             label: "Melapor ke wali kelas untuk meminta izin mengikuti remedial di jadwal pengganti dan tetap memberi tahu pelatih soal batas tenagamu.",
-            delta: { akademis: +5, sosial: +4, mental: +3 }
+            delta: { akademis: +4, sosial: +4, mental: +3 }
           }
         }
       },
@@ -501,269 +505,79 @@
         options: {
           A: {
             label: "Bergabung dengan kelompok teman dekat agar proses pembuatan video lancar dan menyenangkan, meski siswa pindahan belum mendapat kelompok.",
-            delta: { akademis: +8, sosial: -8, mental: -4 }
+            delta: { akademis: +10, sosial: -8, mental: -5 }
           },
           B: {
             label: "Memilih keluar dari kelompok teman dekat dan mendampingi siswa pindahan agar ia tidak terasing, meski harus beradaptasi dari awal.",
-            delta: { akademis: -6, sosial: +8, mental: +9 }
+            delta: { akademis: -7, sosial: +10, mental: +7 }
           },
           C: {
             label: "Membujuk kelompok utama agar mau memberi satu peran ringan bagi siswa pindahan sambil tetap menjaga alur kerja kelompok.",
-            delta: { akademis: +4, sosial: +7, mental: +5 }
+            delta: { akademis: +4, sosial: +5, mental: +4 }
           }
         }
       },
       {
         id: 8,
-        theme: "Pelanggaran Aturan Gawai vs Kejujuran ke Orang Tua",
-        text: "Gawaimu disita pihak sekolah karena ketahuan membuka media sosial saat jam pelajaran, dan hanya bisa diambil oleh orang tua. Aturan di rumah cukup ketat jika ada pelanggaran sekolah. Jika kamu menyembunyikannya, masalah bisa makin rumit; jika kamu jujur, kamu harus siap menghadapi kekecewaan dan pembatasan di rumah.",
-        options: {
-          A: {
-            label: "Menunda bercerita dan mencari alasan sementara agar tidak langsung dimarahi di rumah, meski merasa cemas setiap hari.",
-            delta: { akademis: -6, sosial: +3, mental: -10 }
-          },
-          B: {
-            label: "Segera jujur kepada orang tua mengenai penyitaan gawai dan menerima konsekuensi pembatasan di rumah.",
-            delta: { akademis: +7, sosial: -6, mental: +5 }
-          },
-          C: {
-            label: "Jujur kepada orang tua disertai rencana perbaikan jadwal penggunaan gawai saat belajar agar kepercayaan perlahan pulih.",
-            delta: { akademis: +8, sosial: -2, mental: +7 }
-          }
-        }
-      },
-      {
-        id: 9,
-        theme: "Uang Kas Kelas vs Kebutuhan Pulang Teman",
-        text: "Sebagai bendahara kelas, kamu memegang uang kas yang harus dipertanggungjawabkan secara tertib. Seorang teman sekelas kehilangan uang ongkos pulang dan tidak bisa menghubungi keluarganya karena baterai HP-nya habis. Ia memohon meminjam uang kas untuk ongkos pulang dan berjanji menggantinya besok.",
-        options: {
-          A: {
-            label: "Meminjamkan uang kas agar teman tersebut bisa pulang dengan aman hari ini, meski berisiko selisih kas jika ia lupa mengganti besok.",
-            delta: { akademis: -6, sosial: +10, mental: -6 }
-          },
-          B: {
-            label: "Menolak meminjamkan uang kas sama sekali demi menjaga ketertiban administrasi keuangan kelas, meski temanmu kesulitan pulang.",
-            delta: { akademis: +7, sosial: -12, mental: -3 }
-          },
-          C: {
-            label: "Mencatat pinjaman dengan batas waktu jelas atau membantu menghubungi orang tuanya dari sekolah agar ia bisa dijemput tanpa mengganggu kas.",
-            delta: { akademis: +6, sosial: +7, mental: +5 }
-          }
-        }
-      },
-      {
-        id: 10,
         theme: "Arah Minat Belajar vs Harapan Keluarga",
         text: "Menjelang persiapan naik ke kelas 9, orang tuamu mendorongmu fokus ke jalur kompetisi akademik unggulan, sedangkan kamu merasa lebih bersemangat dan sehat secara mental saat menekuni bidang kreatif dan teknologi digital. Mengikuti tuntutan penuh membuatmu tertekan; memilih arah sendiri memicu perdebatan di rumah.",
         options: {
           A: {
             label: "Menegaskan pilihan pada bidang kreatif dan digital demi menjaga semangat dan kesehatan mental, meski harus menghadapi perbedaan pendapat di rumah.",
-            delta: { akademis: -3, sosial: -6, mental: +12 }
+            delta: { akademis: -4, sosial: -5, mental: +11 }
           },
           B: {
             label: "Mengikuti jalur kompetisi akademik sesuai harapan orang tua agar suasana rumah harmonis, meski beban mental terasa berat.",
-            delta: { akademis: +10, sosial: +5, mental: -12 }
+            delta: { akademis: +11, sosial: +4, mental: -12 }
           },
           C: {
             label: "Mengajak diskusi tenang dengan orang tua untuk menyusun target seimbang antara prestasi akademik dan pengembangan minat kreatif.",
-            delta: { akademis: +7, sosial: +5, mental: +7 }
+            delta: { akademis: +5, sosial: +4, mental: +5 }
           }
         }
       },
       {
-        id: 11,
-        theme: "Keaslian Karya vs Tenggat Pengumpulan",
-        text: "Satu jam sebelum tenggat pengumpulan tugas proyek, seorang anggota kelompok memasukkan paragraf hasil salinan mentah dari internet tanpa sumber. Jika dibiarkan, tugas berisiko dinilai tidak orisinal; jika dihapus mendadak, bagian tugas tersebut belum lengkap.",
-        options: {
-          A: {
-            label: "Menghapus bagian salinan tersebut dan menulis ulang dengan bahasa sendiri sebisanya meski harus lembur singkat dan kurang tidur.",
-            delta: { akademis: +8, sosial: -4, mental: -5 }
-          },
-          B: {
-            label: "Membiarkannya apa adanya agar tugas terkumpul tepat waktu dan tidak memicu perdebatan di menit terakhir.",
-            delta: { akademis: -10, sosial: +8, mental: -6 }
-          },
-          C: {
-            label: "Mengajak anggota kelompok merapikan parafrase bersama dan mencantumkan sumber secara jujur sebelum batas waktu habis.",
-            delta: { akademis: +8, sosial: +5, mental: +5 }
-          }
-        }
-      },
-      {
-        id: 12,
-        theme: "Jam Istirahat Malam vs Target Belajar Mandiri",
-        text: "Sudah pukul 22.30 WIB dan besok ada jadwal pelajaran pagi yang cukup padat. Kamu masih ingin menyelesaikan latihan tambahan, tetapi matamu sudah terasa perih. Jika diteruskan, kualitas tidur menurun; jika dihentikan, target latihan belum tuntas.",
-        options: {
-          A: {
-            label: "Langsung beristirahat dan tidur cukup agar besok pagi bugar, meski latihan tambahan belum selesai dikerjakan.",
-            delta: { akademis: -7, sosial: 0, mental: +12 }
-          },
-          B: {
-            label: "Terus mengerjakan latihan hingga larut malam demi menuntaskan target, meski esok hari mengantuk saat belajar.",
-            delta: { akademis: +9, sosial: 0, mental: -12 }
-          },
-          C: {
-            label: "Menyelesaikan 2 soal inti saja lalu tidur tepat waktu, dan melanjutkan sisanya pada waktu luang esok hari.",
-            delta: { akademis: +5, sosial: +2, mental: +6 }
-          }
-        }
-      },
-      {
-        id: 13,
-        theme: "Candaan Sindiran di Grup vs Empati Teman",
-        text: "Di grup obrolan kelas 8, beberapa teman saling melempar lelucon yang menyindir logat atau kebiasaan salah satu teman hingga ia keluar dari grup. Sebagian teman menganggap hal itu biasa saja. Jika kamu menegur, kamu bisa dianggap terlalu sensitif; jika diam, perundungan ringan terus berlanjut.",
-        options: {
-          A: {
-            label: "Tetap diam dan tidak berkomentar agar tidak menjadi sasaran sindiran berikutnya di grup kelas.",
-            delta: { akademis: 0, sosial: +6, mental: -9 }
-          },
-          B: {
-            label: "Menegur secara terbuka di grup agar lelucon menyindir dihentikan, meski beberapa teman merasa tidak nyaman.",
-            delta: { akademis: 0, sosial: -8, mental: +8 }
-          },
-          C: {
-            label: "Menanyakan kabar teman yang keluar secara pribadi dan mengajak teman-teman lain menjaga batas bercanda yang sehat.",
-            delta: { akademis: +2, sosial: +7, mental: +7 }
-          }
-        }
-      },
-      {
-        id: 14,
-        theme: "Selisih Pencatatan Nilai vs Kejujuran Diri",
-        text: "Saat rekap nilai dibagikan, tertulis nilai kuis kamu lebih tinggi 15 poin dari perhitungan jawaban benar yang kamu catat sendiri. Jika tidak disampaikan, nilai rapormu terbantu; jika disampaikan, nilaimu turun sesuai hasil sebenarnya.",
-        options: {
-          A: {
-            label: "Membiarkan catatan nilai tersebut apa adanya agar nilai akademis terlihat lebih baik di daftar kelas.",
-            delta: { akademis: +9, sosial: 0, mental: -9 }
-          },
-          B: {
-            label: "Menyampaikan selisih nilai tersebut kepada guru agar data sesuai dengan usaha dan hasil nyata.",
-            delta: { akademis: -7, sosial: +2, mental: +8 }
-          },
-          C: {
-            label: "Melaporkan selisih nilai kepada guru secara jujur lalu meminta latihan tambahan untuk memperbaiki penguasaan materi.",
-            delta: { akademis: +6, sosial: +3, mental: +7 }
-          }
-        }
-      },
-      {
-        id: 15,
-        theme: "Janji Belajar Bersama vs Ajakan Hangout Mendadak",
-        text: "Kamu sudah sepakat belajar kelompok kecil bersama teman yang kesulitan memahami materi pecahan aljabar. Mendadak teman lain mengajak jalan dan jajan bersama di jam yang sama. Jika membatalkan janji belajar, temanmu kesulitan; jika menolak ajakan jalan, ia mungkin kecewa.",
-        options: {
-          A: {
-            label: "Membatalkan sesi belajar sementara dan ikut jalan bersama agar tidak kehilangan momen kebersamaan.",
-            delta: { akademis: -9, sosial: +8, mental: -4 }
-          },
-          B: {
-            label: "Menolak ajakan jalan dan tetap menemani teman belajar sesuai janji yang sudah disepakati sejak awal.",
-            delta: { akademis: +8, sosial: +4, mental: +5 }
-          },
-          C: {
-            label: "Menuntaskan sesi belajar bersama lebih dulu lalu menyusul hangout sebentar jika waktunya masih memungkinkan.",
-            delta: { akademis: +7, sosial: +6, mental: +5 }
-          }
-        }
-      },
-      {
-        id: 16,
-        theme: "Ekspektasi Prestasi vs Batas Tenaga Diri",
-        text: "Kamu sering diandalkan dalam lomba atau tugas presentasi sehingga banyak orang berharap kamu selalu tampil maksimal. Saat ini kamu merasa kewalahan dan kehilangan fokus. Ada tawaran ikut lomba baru dalam waktu dekat.",
-        options: {
-          A: {
-            label: "Tetap menerima lomba baru tersebut agar tidak mengecewakan harapan banyak orang, meski kondisi mental sedang lelah.",
-            delta: { akademis: +10, sosial: +6, mental: -12 }
-          },
-          B: {
-            label: "Menolak tawaran lomba tersebut demi memberi ruang pemulihan diri, meski ada pihak yang merasa kecewa.",
-            delta: { akademis: -7, sosial: -5, mental: +11 }
-          },
-          C: {
-            label: "Menyampaikan kondisi tenagamu secara jujur dan hanya mengambil peran pendukung ringan jika memang memungkinkan.",
-            delta: { akademis: +5, sosial: +4, mental: +7 }
-          }
-        }
-      },
-      {
-        id: 17,
+        id: 9,
         theme: "Ketimpangan Beban Kerja Kelompok",
         text: "Dalam tugas kelompok, dua anggota kurang aktif berkontribusi sementara batas waktu makin dekat. Jika kamu mengerjakan semuanya sendiri, tugas beres tetapi kamu kelelahan dan kesal; jika kamu menegur keras, suasana kelompok menjadi tegang.",
         options: {
           A: {
             label: "Mengerjakan hampir seluruh bagian sendirian agar nilai kelompok aman dan tidak terjadi konflik terbuka.",
-            delta: { akademis: +7, sosial: +4, mental: -10 }
+            delta: { akademis: +10, sosial: +4, mental: -11 }
           },
           B: {
-            label: "Menegur secara langsung di depan anggota lain agar pembagian tugas adil, meski memicu ketegangan sesaat.",
-            delta: { akademis: +6, sosial: -7, mental: +4 }
+            label: "Membiarkan bagian mereka apa adanya dan menanggung dampak kelompok demi menjaga keakraban pertemanan.",
+            delta: { akademis: -10, sosial: +10, mental: -6 }
           },
           C: {
             label: "Mengajak diskusi singkat untuk membagi ulang tugas kecil yang jelas dan realistis bagi setiap anggota.",
-            delta: { akademis: +7, sosial: +6, mental: +6 }
+            delta: { akademis: +5, sosial: +4, mental: +4 }
           }
         }
       },
       {
-        id: 18,
-        theme: "Kepercayaan Teman vs Keamanan Diri Teman",
-        text: "Seorang teman bercerita bahwa ia mengalami tekanan berat di rumah dan berniat pergi dari rumah tanpa arah, tetapi ia meminta agar cerita ini dirahasiakan dari siapa pun. Kamu khawatir jika bercerita ke guru BK ia akan marah, namun diam juga berisiko bagi keselamatannya.",
-        options: {
-          A: {
-            label: "Menyimpan rahasianya sepenuhnya dan hanya mendengarkan ceritanya agar kepercayaan pertemanan tidak terputus.",
-            delta: { akademis: 0, sosial: +7, mental: -10 }
-          },
-          B: {
-            label: "Segera melapor ke guru BK atau wali kelas demi keselamatan temanmu, meski ia berpotensi marah dan menjauhimu.",
-            delta: { akademis: 0, sosial: -9, mental: +8 }
-          },
-          C: {
-            label: "Membujuknya untuk bersama-sama menemui guru BK/konselor agar ia mendapat bantuan aman dan tetap merasa didampingi.",
-            delta: { akademis: +2, sosial: +6, mental: +8 }
-          }
-        }
-      },
-      {
-        id: 19,
-        theme: "Jeda Istirahat Singkat vs Perbaikan Tugas",
-        text: "Waktu istirahat hanya 15 menit. Guru memberi kesempatan memperbaiki tugas yang kurang rapi sebelum jam pelajaran berikutnya. Jika kamu langsung mengerjakan perbaikan, kamu tidak sempat makan dan meregangkan tubuh; jika kamu istirahat, perbaikan tertunda.",
-        options: {
-          A: {
-            label: "Menggunakan seluruh waktu istirahat untuk memperbaiki tugas meski perut kosong dan tubuh kurang rileks.",
-            delta: { akademis: +9, sosial: 0, mental: -9 }
-          },
-          B: {
-            label: "Memilih makan dan beristirahat agar pikiran segar untuk jam pelajaran berikutnya, meski perbaikan tugas belum dikerjakan.",
-            delta: { akademis: -8, sosial: 0, mental: +9 }
-          },
-          C: {
-            label: "Makan camilan dan minum air selama 5 menit, lalu mengerjakan bagian perbaikan prioritas selama 10 menit.",
-            delta: { akademis: +6, sosial: +2, mental: +6 }
-          }
-        }
-      },
-      {
-        id: 20,
+        id: 10,
         theme: "Pilihan Ekstrakurikuler: Tren Kelas vs Minat Pribadi",
         text: "Mayoritas teman sekelas memilih ekstrakurikuler yang sama karena ramai dan banyak teman dekat. Kamu sebenarnya tertarik pada kegiatan ekstrakurikuler lain yang sesuai minat pribadimu, tetapi pesertanya sedikit dan belum ada teman dekat yang ikut.",
         options: {
           A: {
             label: "Mengikuti ekstrakurikuler sesuai minat pribadimu dan memberanikan diri berkenalan dengan anggota baru.",
-            delta: { akademis: +5, sosial: -5, mental: +8 }
+            delta: { akademis: +6, sosial: -4, mental: +7 }
           },
           B: {
             label: "Mengikuti ekstrakurikuler yang ramai diikuti teman dekat agar mudah berbaur dan tidak merasa sendiri.",
-            delta: { akademis: -5, sosial: +9, mental: -6 }
+            delta: { akademis: -6, sosial: +11, mental: -6 }
           },
           C: {
             label: "Mengikuti kegiatan sesuai minat pribadi sambil tetap menjaga komunikasi dan kegiatan bersama teman-teman di luar jam ekskul.",
-            delta: { akademis: +6, sosial: +6, mental: +7 }
+            delta: { akademis: +4, sosial: +5, mental: +5 }
           }
         }
       }
     ];
 
     const INITIAL_POINT = 50;
-    const QUESTION_DURATION_SEC = 300; // 5 menit per pertanyaan
+    const QUESTION_DURATION_SEC = 180; // 3 menit per pertanyaan
     const VALID_CHOICES = ["A", "B", "C"];
     const PROGRESS_CHANNEL_NAME = "cbt_game_of_choice_progress_v1";
     const PROGRESS_STORAGE_KEY = "cbt_game_of_choice_live_submissions_v1";
@@ -1415,8 +1229,8 @@
       const { akademis, sosial, mental, grandTotal } = scores;
       const spread = Math.max(akademis, sosial, mental) - Math.min(akademis, sosial, mental);
 
-      // Batas 1: Seimbang dan berkualitas tinggi (Grand Total >= 175 dan selisih aspek <= 28)
-      if (grandTotal >= 175 && spread <= 28) {
+      // Batas 1: Seimbang dan berkualitas tinggi (Grand Total >= 172 dan selisih aspek <= 20)
+      if (grandTotal >= 172 && spread <= 20) {
         return {
           code: "CAT_1",
           title: "The Balanced Leaders",
@@ -1433,8 +1247,8 @@
         };
       }
 
-      // Batas 2: Sosial jauh lebih tinggi dibanding Akademis (>= 25) dan dominan atas Mental
-      if (sosial - akademis >= 25 && sosial >= mental) {
+      // Batas 2: Sosial jauh lebih tinggi dibanding Akademis (>= 22) dan dominan atas Mental
+      if (sosial - akademis >= 22 && sosial >= mental) {
         return {
           code: "CAT_3A",
           title: "The Social Victim",
@@ -1451,8 +1265,8 @@
         };
       }
 
-      // Batas 3: Akademis jauh lebih tinggi dibanding Mental (>= 25) dan Sosial (>= 20)
-      if (akademis - mental >= 25 && akademis - sosial >= 20) {
+      // Batas 3: Akademis jauh lebih tinggi dibanding Mental (>= 22) dan Sosial (>= 18)
+      if (akademis - mental >= 22 && akademis - sosial >= 18) {
         return {
           code: "CAT_3B",
           title: "The Burnout Zombie",
@@ -1605,7 +1419,7 @@
             resetCbtTimer(true);
             renderCbtQuestion();
             renderCbtNumberGrid();
-            showToast("Waktu 5 menit habis, otomatis lanjut ke soal berikutnya.", "warning");
+            showToast("Waktu 3 menit habis, otomatis lanjut ke soal berikutnya.", "warning");
           } else {
             const firstUnanswered = findFirstUnansweredQuestionIndex();
             if (firstUnanswered !== -1) {
@@ -1620,7 +1434,7 @@
             saveOrUpdateCurrentSubmission("Selesai");
             state.activeNav = "results";
             renderAll();
-            showToast("Waktu 5 menit habis! Hasil kategori ditampilkan.", "warning");
+            showToast("Waktu 3 menit habis! Hasil kategori ditampilkan.", "warning");
           }
         }
       }, 1000);
@@ -2087,10 +1901,10 @@
 
     function loadSampleStudents() {
       const samplePresets = [
-        { name: "Nadia Putri", studentClass: "8A", absent: "05", status: "Selesai", currentQuestionNumber: 20, answers: { 1: "C", 2: "C", 3: "C", 4: "C", 5: "C", 6: "C", 7: "C", 8: "C", 9: "C", 10: "C", 11: "C", 12: "C", 13: "C", 14: "C", 15: "C", 16: "C", 17: "C", 18: "C", 19: "C", 20: "C" } },
-        { name: "Bima Sakti", studentClass: "8A", absent: "08", status: "Sedang Mengerjakan", currentQuestionNumber: 12, answers: { 1: "A", 2: "A", 3: "A", 4: "A", 5: "A", 6: "A", 7: "A", 8: "A", 9: "A", 10: "A" } },
-        { name: "Citra Lestari", studentClass: "8B", absent: "11", status: "Selesai", currentQuestionNumber: 20, answers: { 1: "B", 2: "B", 3: "B", 4: "B", 5: "B", 6: "B", 7: "A", 8: "B", 9: "B", 10: "B", 11: "A", 12: "B", 13: "A", 14: "A", 15: "B", 16: "A", 17: "A", 18: "A", 19: "A", 20: "A" } },
-        { name: "Dimas Aditya", studentClass: "8B", absent: "14", status: "Sedang Mengerjakan", currentQuestionNumber: 6, answers: { 1: "C", 2: "B", 3: "C", 4: "B" } }
+        { name: "Nadia Putri", studentClass: "8A", absent: "05", status: "Selesai", currentQuestionNumber: 10, answers: { 1: "C", 2: "C", 3: "C", 4: "C", 5: "C", 6: "C", 7: "C", 8: "C", 9: "C", 10: "C" } },
+        { name: "Bima Sakti", studentClass: "8A", absent: "08", status: "Sedang Mengerjakan", currentQuestionNumber: 6, answers: { 1: "A", 2: "A", 3: "A", 4: "A", 5: "A" } },
+        { name: "Citra Lestari", studentClass: "8B", absent: "11", status: "Selesai", currentQuestionNumber: 10, answers: { 1: "B", 2: "B", 3: "B", 4: "B", 5: "B", 6: "B", 7: "A", 8: "B", 9: "A", 10: "A" } },
+        { name: "Dimas Aditya", studentClass: "8B", absent: "14", status: "Sedang Mengerjakan", currentQuestionNumber: 4, answers: { 1: "C", 2: "B", 3: "C" } }
       ];
 
       const sampleRecords = samplePresets.map((preset, idx) => {
@@ -2207,7 +2021,7 @@
         saveOrUpdateCurrentSubmission("Sedang Mengerjakan");
         resetCbtTimer(true);
         renderAll();
-        showToast(`Selamat datang, ${nameVal}! Durasi 5 menit per soal.`, "info");
+        showToast(`Selamat datang, ${nameVal}! Durasi 3 menit per soal.`, "info");
       });
 
       // Login Guru -> langsung masuk ke Panel Guru
@@ -2402,3 +2216,4 @@
   </script>
 </body>
 </html>
+```
